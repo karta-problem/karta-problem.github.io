@@ -1,6 +1,6 @@
 # Защита стартапа на всероссийском уровне: сценарий, ответы жюри, чек-лист
 
-Питч-сайт: `web/pitch.html` → после деплоя `https://virginshumor-ux.github.io/karta-gorodskih-problem/pitch.html`.
+Питч-сайт: `web/pitch.html` → после деплоя `https://karta-problem.github.io/pitch.html`.
 
 ## 1. Управление питч-сайтом на сцене
 

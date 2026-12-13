@@ -38,7 +38,7 @@ npx supabase@2.120.0 login
 npx supabase@2.120.0 link --project-ref <Reference ID>
 npx supabase@2.120.0 db push --include-seed
 npx supabase@2.120.0 functions deploy auth-yandex auth-vk delete-account
-npx supabase@2.120.0 secrets set SITE_URL=https://virginshumor-ux.github.io/karta-gorodskih-problem/ KGP_STATE_SECRET=<случайная строка 32+ символа>
+npx supabase@2.120.0 secrets set SITE_URL=https://karta-problem.github.io/ KGP_STATE_SECRET=<случайная строка 32+ символа>
 ```
 
 Проверка: в **Table Editor** появились таблицы `complaints`, `profiles`, `complaint_comments` и 15 демо-обращений.
