@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
 import pkg from "./package.json" with { type: "json" };
@@ -14,7 +15,13 @@ export default defineConfig({
   },
   server: { fs: { allow: [".."] } },
   optimizeDeps: { include: ["maplibre-gl"] },
-  build: { target: "es2022", sourcemap: true, chunkSizeWarningLimit: 900 },
+  build: {
+    target: "es2022",
+    sourcemap: true,
+    chunkSizeWarningLimit: 900,
+    // index.html — the app; pitch.html — the startup pitch site with presenter mode.
+    rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), pitch: fileURLToPath(new URL("./pitch.html", import.meta.url)) } },
+  },
   plugins: [
     {
       name: "kgp-icon-font",
@@ -43,12 +50,19 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,jpg,webmanifest}"],
+        globIgnores: ["pitch/**"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // A new version takes over at once (the page reloads itself), instead of waiting until every tab is closed.
         skipWaiting: true,
         clientsClaim: true,
         runtimeCaching: [
+          {
+            // Pitch deck screenshots are cached only if the user opens pitch.html.
+            urlPattern: ({ url }) => /\/pitch\/.+\.(png|jpg|webp)$/.test(url.pathname),
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: "kgp-pitch", expiration: { maxEntries: 20, maxAgeSeconds: 14 * 24 * 3600 } },
+          },
           {
             // Only tiles the user has actually viewed get cached (OSM tile usage policy: no bulk prefetch).
             urlPattern: ({ url }) => /(^|\.)tile\.openstreetmap\.(org|de|fr)$/.test(url.hostname),

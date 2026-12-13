@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  awardCivicBonus,
+  awardDefectBonus,
   buy,
   checkIn,
   claimDaily,
@@ -13,6 +15,7 @@ import {
   konamiMatch,
   levelOf,
   questStatus,
+  redeemPerk,
   resetGame,
   track,
   unlockEgg,
@@ -35,12 +38,12 @@ const c = (p: Partial<Complaint>): Complaint => ({
 beforeEach(() => resetGame());
 
 describe("levels and XP", () => {
-  it("level thresholds and titles", () => {
-    expect(levelOf(0)).toMatchObject({ level: 1, title: "Нуб района", pct: 0 });
+  it("level thresholds and urban ranks", () => {
+    expect(levelOf(0)).toMatchObject({ level: 1, title: "Наблюдатель", pct: 0 });
     expect(levelOf(99).level).toBe(1);
-    expect(levelOf(100)).toMatchObject({ level: 2, title: "Глазастый" });
+    expect(levelOf(100)).toMatchObject({ level: 2, title: "Внимательный житель" });
     expect(levelOf(175).pct).toBe(50);
-    expect(levelOf(99_999)).toMatchObject({ level: 10, next: null, pct: 100 });
+    expect(levelOf(99_999)).toMatchObject({ level: 10, title: "Архитектор города", next: null, pct: 100 });
   });
   it("civic XP comes from the feed; guests only have bonus XP", () => {
     const list = [c({ id: "1", mine: true, status: "resolved" }), c({ id: "2", supportedByMe: true }), c({ id: "3", confirmedByMe: true })];
@@ -50,13 +53,47 @@ describe("levels and XP", () => {
   });
 });
 
+describe("city defect discovery bonuses & partner perks", () => {
+  it("stacks pioneer, critical defect, dossier, privacy blur, weather raid and streak bonus", () => {
+    game().streak = { last: DAY, days: 4 };
+    const award = awardDefectBonus({
+      category: "ice",
+      lat: 56.05,
+      lng: 92.95,
+      photosCount: 2,
+      descriptionLength: 45,
+      blurredPrivacy: true,
+      hasWeatherWarning: true,
+      existing: [c({ lat: 56.0, lng: 92.8 })],
+    });
+    // Base 30 + pioneer 45 + critical 35 + dossier 25 + privacy 20 + weather 30 = 185, +20% streak (+37) = 222
+    expect(award.total).toBe(222);
+    expect(award.items.length).toBe(7);
+    expect(game().coins).toBe(222);
+    expect(game().bonusLog).toHaveLength(1);
+  });
+
+  it("redeems partner perks into unique coupons and tracks civic contribution bonuses", () => {
+    expect(redeemPerk("perk-coffee")).toEqual({ status: "poor" });
+    awardCivicBonus("Фото «после» ремонта", 45);
+    game().coins = 150;
+    const res = redeemPerk("perk-coffee");
+    expect(res.status).toBe("ok");
+    if (res.status === "ok") {
+      expect(res.coupon.code).toMatch(/^KRSK-CAFE-/);
+      expect(game().coins).toBe(30);
+      expect(game().coupons).toHaveLength(1);
+    }
+  });
+});
+
 describe("daily quests", () => {
   it("three quests, the same for the same day", () => {
     expect(dailyQuests(DAY)).toHaveLength(3);
     expect(dailyQuests(DAY).map((q) => q.id)).toEqual(dailyQuests(DAY).map((q) => q.id));
     expect(new Set(["2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"].map((d) => dailyQuests(d).map((q) => q.id).join())).size).toBeGreaterThan(1);
   });
-  it("progress → ready → claimed once, rewards coins and XP", () => {
+  it("progress → ready → claimed once, rewards points and XP", () => {
     const q = dailyQuests(DAY)[0]!;
     expect(questStatus(q, DAY)).toBe("todo");
     const done = track(q.event, q.goal, DAY);
@@ -93,38 +130,36 @@ describe("streak", () => {
   });
 });
 
-describe("mini-game rewards", () => {
-  it("score → coins with a daily cap per game; best score kept", () => {
-    expect(gameReward("yamoboy", 20, DAY)).toEqual({ coins: 10, best: true, capped: false });
-    expect(gameReward("yamoboy", 100, DAY)).toEqual({ coins: GAME_DAILY_CAP - 10, best: true, capped: true });
-    expect(gameReward("yamoboy", 10, DAY)).toEqual({ coins: 0, best: false, capped: true });
-    expect(game().best.yamoboy).toBe(100);
-    expect(gameReward("yamoboy", 4, "2026-11-20").coins).toBe(2);
+describe("urban simulator rewards", () => {
+  it("score → points with a daily cap per simulator; best score kept", () => {
+    expect(gameReward("cases", 5, DAY)).toEqual({ coins: 15, best: true, capped: false });
+    expect(gameReward("cases", 20, DAY)).toEqual({ coins: GAME_DAILY_CAP - 15, best: true, capped: true });
+    expect(gameReward("cases", 3, DAY)).toEqual({ coins: 0, best: false, capped: true });
+    expect(game().best.cases).toBe(20);
+    expect(gameReward("dispatch", 40, "2026-11-20").coins).toBe(14);
   });
 });
 
 describe("shop", () => {
-  it("buy needs coins, egg items cannot be bought, equip needs ownership", () => {
+  it("buy needs points, secret items cannot be bought, equip needs ownership", () => {
     expect(buy("skin-neon")).toBe("poor");
     game().coins = 200;
     expect(equip("skin-neon")).toBe(false);
     expect(buy("skin-neon")).toBe("ok");
-    expect(game().coins).toBe(50);
+    expect(game().coins).toBe(80);
     expect(buy("skin-neon")).toBe("owned");
     expect(equip("skin-neon")).toBe(true);
     expect(game().equipped.skin).toBe("neon");
-    expect(buy("title-dynasty")).toBe("locked");
+    expect(buy("title-yenisei")).toBe("locked");
   });
 });
 
-describe("easter eggs", () => {
-  it("secret words in search boxes match exactly, the keyboard buffer by suffix", () => {
-    expect(eggForText("ДИНАСТИЯЯЯЯ")).toBe("dynasty");
-    expect(eggForText("  Династия! ", true)).toBe("dynasty");
-    expect(eggForText("67", true)).toBe("sixseven");
-    expect(eggForText("Киренского 67", true)).toBeNull();
+describe("local explorer secrets", () => {
+  it("secret words in search boxes match exactly, keyboard buffer by suffix", () => {
+    expect(eggForText("  Енисей ", true)).toBe("yenisei");
     expect(eggForText("абвгсибирь")).toBe("siberia");
-    expect(eggForText("Енисей", true)).toBe("yenisei");
+    expect(eggForText("Столбы", true)).toBe("stolby");
+    expect(eggForText("Киренского 67", true)).toBeNull();
     expect(eggForText("яма у подъезда", true)).toBeNull();
   });
   it("the Konami code, also on the Russian layout", () => {
@@ -133,11 +168,11 @@ describe("easter eggs", () => {
     expect(konamiMatch(["x", ...seq, "и", "ф"])).toBe(true);
     expect(konamiMatch([...seq, "a", "b"])).toBe(false);
   });
-  it("an egg pays once and unlocks its item", () => {
-    expect(unlockEgg("dynasty")?.coins).toBe(77);
-    expect(unlockEgg("dynasty")).toBeNull();
-    expect(game().owned).toContain("title-dynasty");
-    expect(equip("title-dynasty")).toBe(true);
-    expect(game().equipped.title).toBe("Династия 👑");
+  it("a secret pays once and unlocks its item", () => {
+    expect(unlockEgg("yenisei")?.coins).toBe(35);
+    expect(unlockEgg("yenisei")).toBeNull();
+    expect(game().owned).toContain("title-yenisei");
+    expect(equip("title-yenisei")).toBe(true);
+    expect(game().equipped.title).toBe("Хранитель Енисея");
   });
 });

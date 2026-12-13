@@ -103,7 +103,7 @@ export interface Filter {
   mine: boolean;
   district: string;
   period: "all" | "7" | "30";
-  sort: "new" | "near" | "popular";
+  sort: "new" | "near" | "popular" | "urgent";
 }
 
 export interface Draft {
@@ -123,6 +123,10 @@ export interface Draft {
   savedOffline?: boolean;
   /** The place was taken from the photo's GPS tag (EXIF). */
   fromExif?: boolean;
+  /** User anonymized faces/plates with the built-in blur brush before submitting. */
+  blurredPrivacy?: boolean;
+  /** Breakdown of civic discovery bonuses granted on successful submission. */
+  bonusAward?: { total: number; items: { label: string; pts: number }[] };
 }
 
 export interface Duplicate {

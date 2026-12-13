@@ -2,7 +2,7 @@ import privacyMd from "../../../docs/privacy.md?raw";
 import { CONFIG } from "../config";
 import { CITY, DAY, STATUSES } from "../domain/constants";
 import { esc, fmtDate, ico, plural } from "../domain/format";
-import { achievements } from "../domain/smart";
+import { achievements, CATEGORY_SLA_DAYS, cityComfortIndex } from "../domain/smart";
 import { aqiLevel, cityWarnings, windDir, wmo } from "../domain/weather";
 import type { Stats } from "../domain/types";
 import { ls } from "../state/storage";
@@ -48,7 +48,7 @@ export function viewProfile(): string {
   const lv = currentLevel();
   return `<div class="screen">${topbar("Профиль", { backBtn: false, right: `<span class="mobile-only">${bellBtn()}</span>` })}
     ${offlineBanner()}
-    <div class="profile-head"><div class="avatar ${g.equipped.frame !== "none" ? "fr-" + g.equipped.frame : ""}" aria-hidden="true">${esc((u.nick[0] ?? "?").toUpperCase())}</div><div class="grow" style="position:relative;z-index:1"><b style="font:800 19px var(--display)">${esc(u.nick)}</b><div class="small" style="font-weight:700">${esc(g.equipped.title || lv.title)} · LVL ${lv.level}</div><div class="small muted">Вход через ${provider} · ${CITY.name}${role}</div></div><button class="xp-pill" data-go="quests" style="position:relative;z-index:1">🌰<i class="num">${g.coins}</i></button></div>
+    <div class="profile-head"><div class="avatar ${g.equipped.frame !== "none" ? "fr-" + g.equipped.frame : ""}" aria-hidden="true">${esc((u.nick[0] ?? "?").toUpperCase())}</div><div class="grow" style="position:relative;z-index:1"><b style="font:800 19px var(--display)">${esc(u.nick)}</b><div class="small" style="font-weight:650">${esc(g.equipped.title || lv.title)} · Уровень ${lv.level}</div><div class="small muted">Вход через ${provider} · ${CITY.name}${role}</div></div><button class="xp-pill" data-go="quests" style="position:relative;z-index:1">${ico("stars", "fill")}<i class="num">${g.coins} Б</i></button></div>
     <div class="stat-row"><div class="stat">${ico("flag", "st-ico")}<b class="num">${mine.length}</b><span>${plural(mine.length, "обращение", "обращения", "обращений")}</span></div><div class="stat">${ico("task_alt", "st-ico")}<b class="num">${solved}</b><span>решено</span></div><div class="stat">${ico("thumb_up", "st-ico")}<b class="num">${supported.length}</b><span>поддержано</span></div></div>
     ${S.pendingDrafts ? `<div class="mode-banner warn" style="margin-top:12px">${ico("cloud_upload")}<span>Черновиков ждут отправки: ${S.pendingDrafts}. Отправим при появлении сети.</span><button class="btn text" data-act="flushdrafts">Отправить</button></div>` : ""}
     ${achievementsHtml()}
@@ -82,8 +82,9 @@ function settingsHtml(): string {
   const modOn = ls.get("moderator", false);
   return `<div class="section-title">Разделы</div>
     <div class="list-group">
-      <button class="list-row" data-go="stats">${ico("bar_chart")}<span class="grow">Статистика по району</span>${ico("chevron_right")}</button>
+      <button class="list-row" data-go="stats">${ico("bar_chart")}<span class="grow">Статистика и индекс комфорта</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="weather">${ico("partly_cloudy_day")}<span class="grow">Погода, воздух и городские предупреждения</span>${ico("chevron_right")}</button>
+      <button class="list-row" data-act="services">${ico("call")}<span class="grow">Экстренные и городские службы Красноярска</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="about">${ico("info")}<span class="grow">О приложении и правила публикации</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="privacy">${ico("policy")}<span class="grow">Политика обработки персональных данных</span>${ico("chevron_right")}</button>
       ${isModerator() ? `<button class="list-row" data-go="admin">${ico("admin_panel_settings")}<span class="grow">Панель модератора</span>${ico("chevron_right")}</button>` : ""}
@@ -123,8 +124,16 @@ export function viewStats(st: Stats | null): string {
   const area = path + `L${x(days - 1)},${H - pb}L${x(0)},${H - pb}Z`;
   const first = st.byDay[0]?.day ? new Date(st.byDay[0].day) : new Date(Date.now() - 20 * DAY);
   const dmax = Math.max(1, ...st.byDistrict.map((d) => d.n));
+  const comfort = cityComfortIndex(st, S.complaints, S.weather?.data);
   return `<div class="screen">${topbar("Статистика")}
-    <p class="step-sub">${CITY.name} · все опубликованные обращения и обращения на модерации</p>
+    <p class="step-sub">${CITY.name} · открытая аналитика по обращениям и скорости реакции</p>
+    <div class="comfort-card" style="margin-bottom:12px">
+      <div class="comfort-score num">${comfort.score}</div>
+      <div class="grow">
+        <b style="font-family:var(--display);font-size:15px">Индекс среды · ${esc(comfort.label)}</b>
+        <div class="small muted">Оценка от 0 до 100 на основе доли решённых проблем, обращений в работе и срочных дефектов (${comfort.openCritical}).</div>
+      </div>
+    </div>
     <div class="kpis"><div class="stat"><b class="num">${st.total}</b><span>обращений всего</span></div><div class="stat"><b class="num">${st.open}</b><span>ждут решения</span></div><div class="stat"><b class="num">${Math.round((st.resolved / Math.max(1, st.total)) * 100)}%</b><span>решено и подтверждено</span></div><div class="stat"><b class="num">${st.supports}</b><span>поддержек жителей</span></div></div>
     <div class="section-title">Новые обращения за 3 недели</div>
     <div class="card" style="margin:0 16px;padding:10px 6px 4px">
@@ -148,6 +157,20 @@ export function viewStats(st: Stats | null): string {
       .map((d, i) => `<div class="rank"><span class="pos num">${i + 1}</span><span>${esc(d.district.replace(" район", ""))}<br><span class="tiny muted">решено ${d.resolved} из ${d.n}</span></span><b class="num">${Math.round(d.share * 100)}%</b></div>`)
       .join("")}</div>` : ""}
     ${st.medianModerationHours != null || st.medianResolutionDays != null ? `<div class="section-title">Скорость</div><div class="kpis">${st.medianModerationHours != null ? `<div class="stat"><b class="num">${st.medianModerationHours} ч</b><span>медиана до модерации</span></div>` : ""}${st.medianResolutionDays != null ? `<div class="stat"><b class="num">${st.medianResolutionDays} дн</b><span>медиана до решения</span></div>` : ""}</div>` : ""}
+    <div class="section-title">Нормативы реакции (SLA)</div>
+    <div class="card" style="margin:0 16px;overflow:hidden">${byCat
+      .slice(0, 6)
+      .map((b) => {
+        const k = cat(b.categoryId);
+        const daysSla = CATEGORY_SLA_DAYS[k.id] ?? 10;
+        return `<div class="sla-row"><span>${esc(k.name)}</span><span class="sla-days">до ${daysSla} дн</span><span class="sla-open num">${b.n} шт.</span></div>`;
+      })
+      .join("")}</div>
+    <div class="section-title">Открытые данные</div>
+    <div class="pad row wrap">
+      <button class="btn outline grow" data-act="exportstats-csv">${ico("download")}Скачать CSV</button>
+      <button class="btn outline grow" data-act="exportstats-json">${ico("description")}Скачать JSON</button>
+    </div>
     <p class="api-note">Обезличенные данные с сервера. Те же показатели доступны для Yandex DataLens через представления analytics_*.</p>
   </div>`;
 }
@@ -169,15 +192,15 @@ function ago(ts: number): string {
 
 /** One-line weather caption in the voice of the app. */
 export function wxQuip(t: number, code: number, aqi?: number): string {
-  if (aqi != null && aqi > 60) return "Чёрное небо — сегодня лучше сериалы дома 🫠";
-  if ([56, 57, 66, 67].includes(code)) return "Ледяной дождь. Ходи как пингвин 🐧";
-  if (t <= -30) return "−30 — это не мороз, это сибирская свежесть 🥶";
-  if (t <= -15) return "Шапку надел? Надень. Мы серьёзно 🧣";
-  if (t <= 1) return "Около нуля — скользко, смотри под ноги 🐧";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "Снег идёт — ДРСУ, это вызов 🚜";
-  if (t >= 28) return "Жара. Енисей всё равно +8, не обманывайся ☀️";
-  if (t >= 15) return "Лето в Сибири — успей, пока не кончилось 😎";
-  return "Норм погодка, можно на Столбы 🥾";
+  if (aqi != null && aqi > 60) return "Режим неблагоприятных метеоусловий — лучше сократить прогулки";
+  if ([56, 57, 66, 67].includes(code)) return "Ледяной дождь — высокая вероятность гололёда на тротуарах";
+  if (t <= -30) return "Сильный мороз — сокращайте время пребывания на улице";
+  if (t <= -15) return "Морозная погода — одевайтесь теплее";
+  if (t <= 1) return "Температура около нуля — на тротуарах и ступенях возможна наледь";
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "Снегопад — следите за качеством уборки дворов и переходов";
+  if (t >= 28) return "Жаркая погода — в городе повышена нагрузка на зелёные зоны";
+  if (t >= 15) return "Комфортная погода для прогулок и обхода района";
+  return "Спокойная погода без городских предупреждений";
 }
 
 /** Gradient of the "now" card by weather and time of day. */
@@ -263,6 +286,7 @@ export function viewAbout(): string {
       <b>Открытые данные и сервисы</b>
       <p class="small" style="margin:0">Карта © участники OpenStreetMap (серверы openstreetmap.org, openstreetmap.de, openstreetmap.fr). Погода — Open-Meteo. Адреса — геокодеры Nominatim (OpenStreetMap) и Photon (komoot).</p>
       <button class="btn text" data-go="privacy" style="align-self:flex-start;padding:0">${ico("policy")}Политика обработки персональных данных</button>
+      <a class="btn text" href="pitch.html" target="_blank" rel="noopener" style="align-self:flex-start;padding:0">${ico("open_in_new")}Презентация проекта (питч-сайт)</a>
       <p class="small muted" style="margin:0">Учебный проект СФУ, Институт управления бизнес-процессами, 2026. Команда: Д. Д. Кутненко, Т. А. Гончаров, Е. В. Эбель.</p>
       <p class="tiny muted" style="margin:0">Версия ${esc(CONFIG.version)}${CONFIG.buildDate ? ` · сборка ${esc(CONFIG.buildDate)}` : ""}</p>
     </div></div>`;
@@ -277,9 +301,9 @@ export function viewPrivacy(): string {
 // ---------- онбординг и вход ----------
 
 export const ONB = [
-  { icon: "add_location_alt", color: "#ff5a1f", title: "Увидел яму? Не молчи 📸", text: "Фото, точка на карте, категория — и обращение улетело. Меньше минуты, честно." },
-  { icon: "groups", color: "#3b5bff", title: "Вместе — это база", text: "Поддерживай обращения соседей, подтверждай, когда починили, качай уровень и забирай шишки 🌰 за квесты." },
-  { icon: "gavel", color: "#8b6cff", title: "Это не официальный канал", text: "Карта делает проблемы видимыми. Для официального ответа приложение подготовит текст обращения для «Госуслуги. Решаем вместе»." },
+  { icon: "add_location_alt", color: "#0f6a64", title: "Фиксируйте проблемы за минуту", text: "Фотография (можно сразу размыть лица и номера), точка на карте и категория — обращение сразу уходит на проверку." },
+  { icon: "groups", color: "#d65736", title: "Поддержка соседей и бонусы города", text: "Поддерживайте важные обращения, подтверждайте ремонт фото «после» и получайте городские баллы и привилегии за реальные находки." },
+  { icon: "gavel", color: "#2857a8", title: "Это не официальный канал", text: "Карта делает проблемы видимыми и задаёт приоритеты. Для официального ответа приложение подготовит текст для «Госуслуги. Решаем вместе»." },
 ];
 
 export function onboardingHtml(i: number): string {

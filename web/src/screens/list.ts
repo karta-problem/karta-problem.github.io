@@ -5,6 +5,7 @@ import { bellBtn, itemHtml, offlineBanner, skeletonList, topbar } from "./common
 
 const SORTS: [typeof S.filter.sort, string, string][] = [
   ["new", "schedule", "Новые"],
+  ["urgent", "priority_high", "Срочные"],
   ["near", "near_me", "Рядом"],
   ["popular", "trending_up", "Популярные"],
 ];
@@ -33,7 +34,12 @@ export function viewList(): string {
 export function listResults(): string {
   if (S.loading && !S.complaints.length) return skeletonList();
   const items = filtered();
-  const order = { new: "сначала новые", near: S.origin ? "сначала ближайшие" : "сначала новые (местоположение неизвестно)", popular: "сначала самые поддержанные" }[S.filter.sort];
+  const order = {
+    new: "сначала новые",
+    urgent: "сначала самые срочные",
+    near: S.origin ? "сначала ближайшие" : "сначала новые (местоположение неизвестно)",
+    popular: "сначала самые поддержанные",
+  }[S.filter.sort];
   return `<p class="pad small muted" style="margin:10px 0 8px">${items.length} ${plural(items.length, "обращение", "обращения", "обращений")} · ${order}</p>
     ${items.length ? `<div class="c-list">${items.map(itemHtml).join("")}</div>` : `<div class="empty">${ico("search_off")}<p>Ничего не найдено. Сбросьте фильтры или сообщите о новой проблеме.</p><button class="btn tonal" data-act="resetfilters">Сбросить фильтры</button></div>`}`;
 }

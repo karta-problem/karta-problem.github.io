@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { achievements, fmtDistance, nearest, sortComplaints, suggestCategory } from "../../src/domain/smart";
-import type { Complaint, User } from "../../src/domain/types";
+import { achievements, cityComfortIndex, fmtDistance, nearest, priorityOf, sortComplaints, suggestCategory } from "../../src/domain/smart";
+import type { Complaint, Stats, User } from "../../src/domain/types";
+import type { WeatherData } from "../../src/domain/weather";
 
 const NOW = Date.parse("2026-11-10T12:00:00+07:00");
 
@@ -84,5 +85,33 @@ describe("achievements", () => {
   });
   it("progress never exceeds the goal", () => {
     for (const a of achievements(user({ supported: 99, comments: 99 }), [])) expect(a.progress).toBeLessThanOrEqual(a.goal);
+  });
+});
+
+describe("priorityOf and cityComfortIndex", () => {
+  const coldWx = { current: { temperature_2m: -5 } } as WeatherData;
+
+  it("ranks icicles with cold weather higher than a calm bench issue", () => {
+    const icicles = c({ id: "i", category: "ice", title: "Сосульки над входом", supports: 25, createdAt: NOW - 2 * 864e5 });
+    const bench = c({ id: "b", category: "green", title: "Сломана лавка", supports: 2, createdAt: NOW });
+    const pi = priorityOf(icicles, coldWx, NOW);
+    const pb = priorityOf(bench, coldWx, NOW);
+    expect(pi.level).toBe("critical");
+    expect(pi.weatherBoost).toBe(true);
+    expect(pi.score).toBeGreaterThan(pb.score);
+    expect(sortComplaints([bench, icicles], "urgent", null, coldWx).map((x) => x.id)).toEqual(["i", "b"]);
+  });
+
+  it("returns 0 priority for resolved complaints and valid 0–100 city comfort score", () => {
+    const done = c({ id: "r", status: "resolved" });
+    expect(priorityOf(done, null, NOW).score).toBe(0);
+    const st: Stats = {
+      total: 10, open: 4, resolved: 6, supports: 50,
+      byDay: [], byCategory: [], byStatus: [], byDistrict: [],
+      medianModerationHours: 1, medianResolutionDays: 4,
+    };
+    const ci = cityComfortIndex(st, [done], null);
+    expect(ci.score).toBeGreaterThanOrEqual(15);
+    expect(ci.score).toBeLessThanOrEqual(98);
   });
 });

@@ -73,7 +73,7 @@ export function cat(id: string): Category {
 
 export function filtered(): Complaint[] {
   const list = filterComplaints(S.complaints, S.filter, S.search, { moderator: isModerator(), catName: (id) => cat(id).name });
-  return sortComplaints(list, S.filter.sort, S.origin);
+  return sortComplaints(list, S.filter.sort, S.origin, S.weather?.data);
 }
 
 export function findComplaint(id: string | null): Complaint | null {

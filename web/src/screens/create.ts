@@ -48,6 +48,11 @@ export function viewCreate(): string {
           ? `<h2 class="step-title" style="margin:0">Черновик сохранён на устройстве</h2><p class="muted" style="margin:0">Сейчас нет связи с сервером. Обращение отправится автоматически, как только появится интернет, — приложение можно закрыть.</p>
              <div class="stack" style="width:100%;max-width:360px;margin-top:8px"><button class="btn primary block" data-go="map">На карту</button></div>`
           : `<h2 class="step-title" style="margin:0">Обращение отправлено на модерацию</h2><p class="muted" style="margin:0">Обычно проверка занимает до 24 часов. Мы пришлём уведомление, когда обращение появится на карте.</p>
+             ${
+               d.bonusAward && d.bonusAward.total > 0
+                 ? `<div class="bonus-receipt"><div class="br-head"><span>Награда за находку</span><span class="br-total num">+${d.bonusAward.total} Б</span></div><ul>${d.bonusAward.items.map((x) => `<li><span>${esc(x.label)}</span><b class="num">+${x.pts} Б</b></li>`).join("")}</ul></div>`
+                 : ""
+             }
              <div class="stack" style="width:100%;max-width:360px;margin-top:8px"><button class="btn primary block" data-open="${esc(d.createdId)}">Открыть обращение</button><button class="btn tonal block" data-act="toappeal" data-id="${esc(d.createdId)}">${ico("description")}Подготовить официальное обращение</button><button class="btn text" data-go="map">На карту</button></div>`
       }</div></div>`;
   }
@@ -59,11 +64,12 @@ export function viewCreate(): string {
   let body = "";
   let nextLabel = "Далее";
   if (d.step === 0) {
-    body = `<h2 class="step-title">Сфотографируйте проблему</h2><p class="step-sub">До трёх фото. Не снимайте лица людей и номера машин — такие фото не пройдут модерацию.</p>
+    body = `<h2 class="step-title">Сфотографируйте проблему</h2><p class="step-sub">До трёх фото. Если в кадр попали лица или номера авто — скройте их прямо здесь кнопкой «Размыть» (+20 Б за приватность).</p>
       <div class="photo-grid">
-        ${d.photoUrls.map((p, i) => `<div class="photo-slot"><img src="${esc(p)}" alt="Фото ${i + 1}"><button class="rm" data-rmphoto="${i}" aria-label="Удалить фото ${i + 1}">${ico("close")}</button></div>`).join("")}
+        ${d.photoUrls.map((p, i) => `<div class="photo-slot"><img src="${esc(p)}" alt="Фото ${i + 1}"><button class="rm" data-rmphoto="${i}" aria-label="Удалить фото ${i + 1}">${ico("close")}</button><button class="blur-btn" data-blurphoto="${i}" aria-label="Размыть лица и номера на фото ${i + 1}">${ico("blur_on")}Размыть</button></div>`).join("")}
         ${d.photos.length < 3 ? `<label class="photo-slot add" for="photo-camera">${ico("photo_camera")}<span>Снять фото</span></label><label class="photo-slot add" for="photo-input">${ico("photo_library")}<span>Из галереи</span></label>` : ""}
       </div>
+      ${d.blurredPrivacy ? `<span class="geo-tag">${ico("verified", "fill")}Лица и номера скрыты — начислен бонус за приватность</span>` : ""}
       ${d.fromExif ? `<span class="geo-tag">${ico("location_on", "fill")}Место определено по геометке фото — проверьте на следующем шаге</span>` : ""}
       <input id="photo-camera" type="file" accept="image/*" capture="environment" hidden>
       <input id="photo-input" type="file" accept="image/*" multiple hidden>

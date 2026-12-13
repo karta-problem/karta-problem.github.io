@@ -27,12 +27,15 @@ import { cat, filtered, findComplaint, isDesktop, isModerator, S, upsertComplain
 import { $, closeModal, closeOverlay, markdown, modalOpen, openModal, overlayOpen, toast } from "./ui/dom";
 import { closeLightbox, lightboxOpen, openLightbox } from "./ui/lightbox";
 import { closePalette, openPalette, paletteOpen, type PaletteItem } from "./ui/palette";
-import { buy, checkIn, claimDaily, claimStory, eggForText, equip, game, gameReward, konamiMatch, saveGame, track, unlockEgg, type GameEvent } from "./game/game";
-import { buzz, confetti, dynasty, eggFound, floatSticker, levelUp, sfx, sixSeven, snowfall, wave } from "./game/fx";
+import { buy, checkIn, claimDaily, claimStory, eggForText, equip, game, gameReward, konamiMatch, saveGame, track, unlockEgg, awardDefectBonus, awardCivicBonus, redeemPerk, type GameEvent } from "./game/game";
+import { buzz, confetti, eggFound, floatSticker, levelUp, sfx, snowfall, wave } from "./game/fx";
 import { closeGame, gameOpen, openGame } from "./game/minigames";
 import { currentLevel, viewQuests } from "./screens/quests";
-import { achievements } from "./domain/smart";
+import { achievements, EMERGENCY_SERVICES } from "./domain/smart";
+import { cityWarnings } from "./domain/weather";
 import { plural } from "./domain/format";
+import { openBlurEditor } from "./ui/blurEditor";
+import { downloadCertificate, openPosterModal } from "./ui/poster";
 
 let mainMap: MainMap | null = null;
 let placeMap: Leaflet.Map | null = null;
@@ -121,7 +124,17 @@ function refresh(): void {
 }
 
 function afterRender(v: View): void {
+  const sc = $("#panel .screen");
+  const tb = $("#panel .topbar");
+  if (sc && tb) {
+    const syncTop = () => tb.classList.toggle("scrolled", sc.scrollTop > 8);
+    sc.addEventListener("scroll", syncTop, { passive: true });
+    syncTop();
+  }
   if (v === "detail") {
+    const baRange = $<HTMLInputElement>(".ba-range");
+    const baWrap = $<HTMLElement>(".ba-wrap");
+    baRange?.addEventListener("input", () => baWrap?.style.setProperty("--ba", `${baRange.value}%`));
     const c = findComplaint(S.detailId);
     const el = $("#minimap");
     if (c && el) {
@@ -267,6 +280,9 @@ export function go(view: View, opts: GoOpts = {}): void {
     }
     return;
   }
+  const isPush = ["detail", "appeal", "create", "stats", "weather", "about", "privacy"].includes(view);
+  const panel = $<HTMLElement>("#panel");
+  if (panel) panel.dataset.nav = opts.back ? "back" : isPush ? "forward" : "tab";
   if (!opts.back) S.prev.push(S.view);
   if (S.prev.length > 20) S.prev.shift();
   S.view = view;
@@ -283,6 +299,8 @@ function back(): void {
     return;
   }
   const v = S.prev.pop() ?? "map";
+  const panel = $<HTMLElement>("#panel");
+  if (panel) panel.dataset.nav = "back";
   S.view = v;
   history.replaceState(null, "", hashFor(v, S.detailId));
   render();
@@ -298,6 +316,8 @@ function applyRoute(r: Route, fromHistory: boolean): void {
   if (r.view === "create" && !user()) r = { ...r, view: "map" };
   if (fromHistory && S.prev[S.prev.length - 1] === r.view) {
     S.prev.pop();
+    const panel = $<HTMLElement>("#panel");
+    if (panel) panel.dataset.nav = "back";
     S.view = r.view;
     render();
     onEnter(r.view);
@@ -583,7 +603,18 @@ async function submitDraft(): Promise<void> {
   refresh();
   try {
     d.createdId = await S.backend.createComplaint(payload);
+    d.bonusAward = awardDefectBonus({
+      category: d.category,
+      lat: d.lat,
+      lng: d.lng,
+      photosCount: d.photos.length,
+      descriptionLength: d.description.trim().length,
+      blurredPrivacy: d.blurredPrivacy,
+      hasWeatherWarning: cityWarnings(S.weather?.data, S.air?.data).length > 0,
+      existing: S.complaints,
+    });
     gain("create", 60);
+    if (d.bonusAward.total) floatSticker(`+${d.bonusAward.total} Б`, "coin");
     confetti();
     d.step = 5;
     void loadFeed().then(() => renderHud());
@@ -672,7 +703,10 @@ async function runAction(a: string, id: string): Promise<void> {
     const n = await act(() => S.backend.setSupport(id, on), on ? "Вы поддержали обращение. Сообщим об изменениях статуса." : "Поддержка отменена");
     if (n !== FAIL) {
       upsertComplaint({ ...c, supports: n, supportedByMe: on });
-      if (on) gain("support", 15);
+      if (on) {
+        awardCivicBonus("Поддержка обращения соседа", 10);
+        gain("support", 15);
+      }
     }
     drawMarkers();
     if (S.view === "map" || (isDesktop() && S.view === "list")) renderHud();
@@ -680,8 +714,9 @@ async function runAction(a: string, id: string): Promise<void> {
   } else if (a === "confirm") {
     const r = await act(() => S.backend.confirm(id, true));
     if (r !== FAIL) {
-      toast(r.status === "resolved" ? "Проблема отмечена как решённая — это база 🏆" : `Спасибо! Подтверждений: ${r.confirms} из ${CONFIRM_NEED}`);
+      toast(r.status === "resolved" ? "Проблема отмечена как решённая — спасибо за подтверждение!" : `Спасибо! Подтверждений: ${r.confirms} из ${CONFIRM_NEED}`);
       await reloadComplaint(id);
+      awardCivicBonus("Подтверждение решения проблемы", 25);
       gain("confirm", 40);
     }
   } else if (a === "notfixed") {
@@ -716,7 +751,11 @@ async function onAfterPhoto(e: Event): Promise<void> {
   toast("Загружаем фото «после»…");
   try {
     const b = await compress(f);
-    await act(() => S.backend.addAfterPhoto(id, b), "Фото «после» отправлено модератору. Жители смогут подтвердить решение.");
+    const res = await act(() => S.backend.addAfterPhoto(id, b), "Фото «после» отправлено модератору (+45 Б).");
+    if (res !== FAIL) {
+      awardCivicBonus("Фото «после» ремонта", 45);
+      floatSticker("+45 Б", "coin");
+    }
   } catch {
     toast("Не удалось прочитать файл.");
   }
@@ -813,7 +852,8 @@ function paletteItems(q: string): PaletteItem[] {
   const actions: PaletteItem[] = [
     { group: "Действия", icon: "add_a_photo", title: "Сообщить о проблеме", sub: "Фото, место и категория — меньше минуты", run: () => go("create") },
     { group: "Действия", icon: "format_list_bulleted", title: "Все обращения списком", run: () => go("list") },
-    { group: "Действия", icon: "sports_esports", title: "Квесты, мини-игры и шишки", sub: "Уровень, задания дня, Шишкомаркет", run: () => go("quests") },
+    { group: "Действия", icon: "redeem", title: "Бонусы, привилегии и урбан-симуляторы", sub: "Баллы за находки, купоны, городские симуляторы", run: () => go("quests") },
+    { group: "Действия", icon: "call", title: "Экстренные и городские службы Красноярска", sub: "005, ЕДДС, УДИБ, ГИБДД", run: () => void runClick("services") },
     { group: "Действия", icon: "local_fire_department", title: S.heat ? "Выключить тепловую карту" : "Тепловая карта проблем", run: () => void runClick("heat") },
     { group: "Действия", icon: "near_me", title: "Обращения рядом со мной", sub: "Сортировка по расстоянию", run: () => void setSort("near", true) },
     { group: "Действия", icon: "partly_cloudy_day", title: "Погода и качество воздуха", run: () => go("weather") },
@@ -1112,13 +1152,13 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
       if (S.heat && !isDesktop() && S.view !== "map") go("map");
       if (S.heat) gain("heat");
       break;
-    // ---------- game layer ----------
+    // ---------- game & bonuses layer ----------
     case "claim": {
       const q = claimDaily(id);
       if (q) {
         sfx("coin");
         confetti();
-        floatSticker(`+${q.coins} 🌰`, "coin");
+        floatSticker(`+${q.coins} Б`, "coin");
         checkLevel();
       }
       refresh();
@@ -1130,10 +1170,87 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
       if (a && claimStory(a.id, a.done)) {
         sfx("coin");
         confetti();
-        floatSticker("+40 🌰", "coin");
+        floatSticker("+40 Б", "coin");
         checkLevel();
       }
       refresh();
+      break;
+    }
+    case "redeem": {
+      const res = redeemPerk(id);
+      if (res.status === "ok") {
+        sfx("level");
+        confetti();
+        if (res.perk.kind === "cert") {
+          const u = user();
+          const lv = currentLevel();
+          const mine = S.complaints.filter((c) => c.mine);
+          downloadCertificate({
+            nick: u?.nick ?? "Житель Красноярска",
+            rank: lv.title,
+            level: lv.level,
+            complaints: mine.length,
+            solved: mine.filter((c) => c.status === "resolved").length,
+            points: game().coins + res.perk.price,
+          });
+        } else {
+          toast(`Купон получен: ${res.coupon.code} — сохранён в «Мои купоны»`, 4500);
+        }
+      } else if (res.status === "poor") {
+        toast("Недостаточно баллов — отметьте проблему в городе или пройдите симулятор");
+      }
+      refresh();
+      break;
+    }
+    case "copycoupon": {
+      const code = ds.code ?? "";
+      if (code) void navigator.clipboard?.writeText(code).then(() => toast(`Код ${code} скопирован`));
+      break;
+    }
+    case "poster": {
+      const c = findComplaint(id);
+      if (c) {
+        openPosterModal(c, cat(c.category), complaintUrl(c.id));
+        gain("share");
+      }
+      break;
+    }
+    case "services": {
+      openModal(`<h3>Службы города Красноярска</h3>
+        <p class="small muted" style="margin:-6px 0 0">Для срочных аварий (прорыв трубы, открытый люк, угроза жизни) звоните напрямую в дежурную службу.</p>
+        <div class="svc-list">${EMERGENCY_SERVICES.map(
+          (s) => `<a class="svc-card" href="${esc(s.tel)}">${ico(s.icon, "fill")}<div class="grow"><b>${esc(s.name)}</b><div class="tiny muted">${esc(s.desc)}</div></div><b class="num" style="white-space:nowrap;color:var(--primary)">${esc(s.phone)}</b></a>`,
+        ).join("")}</div>
+        <a class="btn tonal block" href="https://pos.gosuslugi.ru/" target="_blank" rel="noopener">${ico("open_in_new")}Госуслуги. Решаем вместе (59-ФЗ)</a>
+        <button class="btn outline block" data-act="closemodal">Закрыть</button>`);
+      break;
+    }
+    case "exportstats-csv":
+    case "exportstats-json": {
+      const rows = S.complaints
+        .filter((c) => !["duplicate", "rejected"].includes(c.status))
+        .map((c) => ({
+          id: c.id,
+          title: c.title,
+          category: cat(c.category).name,
+          status: STATUSES[c.status].name,
+          address: c.address,
+          district: c.district,
+          supports: c.supports,
+          lat: c.lat,
+          lng: c.lng,
+          createdAt: new Date(c.createdAt).toISOString(),
+        }));
+      const isJson = action === "exportstats-json";
+      const blob = new Blob([isJson ? JSON.stringify(rows, null, 2) : toCsv(rows)], {
+        type: isJson ? "application/json;charset=utf-8" : "text/csv;charset=utf-8",
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `kgp-open-data-${new Date().toISOString().slice(0, 10)}.${isJson ? "json" : "csv"}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast(isJson ? "Открытые данные выгружены (JSON)" : "Открытые данные выгружены (CSV)");
       break;
     }
     case "buy": {
@@ -1144,8 +1261,8 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
         drawMarkers();
         sfx("coin");
         confetti();
-        toast("Куплено и надето ✨");
-      } else if (r === "poor") toast("Не хватает шишек — сыграй в мини-игру или закрой квест 🎮");
+        toast("Оформление применено");
+      } else if (r === "poor") toast("Недостаточно баллов — выполните задание дня или сообщите о проблеме");
       refresh();
       break;
     }
@@ -1161,7 +1278,7 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
       openGame(id, (gid, score) => {
         const r = gameReward(gid, score);
         gain("game");
-        if (gid === "quiz" && score >= 5) gain("quiz5");
+        if (gid === "cases" && score >= 5) gain("quiz5");
         if (S.view === "quests") refresh();
         return r;
       });
@@ -1423,7 +1540,7 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
 
 async function onClick(e: MouseEvent): Promise<void> {
   const el = (e.target as HTMLElement).closest<HTMLElement>(
-    "[data-go],[data-act],[data-open],[data-open-admin],[data-status],[data-cat],[data-mine],[data-pickcat],[data-rmphoto],[data-mod],[data-notif],[data-photo],[data-onb],[data-admtab],[data-sort],[data-radius]",
+    "[data-go],[data-act],[data-open],[data-open-admin],[data-status],[data-cat],[data-mine],[data-pickcat],[data-rmphoto],[data-blurphoto],[data-mod],[data-notif],[data-photo],[data-onb],[data-admtab],[data-sort],[data-radius]",
   );
   if (!el || (el as HTMLButtonElement).disabled) return;
   const ds = el.dataset;
@@ -1485,6 +1602,24 @@ async function onClick(e: MouseEvent): Promise<void> {
     S.draft.photos.splice(i, 1);
     S.draft.photoUrls.splice(i, 1);
     render();
+    return;
+  }
+  if (ds.blurphoto && S.draft) {
+    const i = Number(ds.blurphoto);
+    const url = S.draft.photoUrls[i];
+    if (url) {
+      openBlurEditor(url, (blob, nextUrl) => {
+        if (!S.draft) return;
+        const old = S.draft.photoUrls[i];
+        if (old) URL.revokeObjectURL(old);
+        S.draft.photos[i] = blob;
+        S.draft.photoUrls[i] = nextUrl;
+        S.draft.blurredPrivacy = true;
+        gain("blur");
+        toast("Лица и номера скрыты — +20 Б начислятся при отправке");
+        render();
+      });
+    }
     return;
   }
   if (ds.photo) {
@@ -1605,7 +1740,7 @@ function gain(e: GameEvent, xp = 0): void {
   done.forEach((q, i) =>
     setTimeout(() => {
       sfx("coin");
-      toast(`Квест «${q.title}» выполнен — забери +${q.coins} 🌰 в «Квестах»`);
+      toast(`Задание «${q.title}» выполнено — заберите +${q.coins} Б в разделе «Бонусы»`);
     }, 600 + i * 1600),
   );
   checkLevel();
@@ -1628,31 +1763,25 @@ function applySkin(): void {
   const s = game().equipped.skin;
   if (s === "classic") delete document.documentElement.dataset.skin;
   else document.documentElement.dataset.skin = s;
-  if (s === "pixel" && !document.getElementById("pixel-font")) {
-    const l = document.createElement("link");
-    l.id = "pixel-font";
-    l.rel = "stylesheet";
-    l.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap";
-    document.head.appendChild(l);
-  }
   refreshVectorTheme();
 }
 
-/** Plays the egg (every time, it is fun) and pays for it once. */
+/** Plays a subtle local finding effect and pays once. */
 function triggerEgg(id: string): void {
   const e = unlockEgg(id);
-  if (id === "dynasty") dynasty();
-  else if (id === "sixseven") sixSeven();
-  else if (id === "yenisei") wave();
+  if (id === "yenisei") wave();
   else if (id === "siberia") {
     snowfall();
     if (e) eggFound(e.name, e.coins);
+  } else if (id === "stolby") {
+    confetti();
+    if (e) toast("Находка «Столбы» — открыта тема оформления «Столбы» (+35 Б)");
   } else if (id === "konami") {
-    confetti("confetti", ["👾", "🕹️", "⭐"]);
-    if (e) toast("Код принят 🕹️ В Шишкомаркете открыта тема «8 бит»");
+    confetti();
+    if (e) toast("Код принят — в оформлении открыт стиль «Геометрия» (+50 Б)");
   } else if (e) eggFound(e.name, e.coins);
-  if (id === "night" && e) toast("Ночной дозор 🦉 Ямы не спят — и ты, видимо, тоже");
-  if (e) floatSticker(`+${e.coins} 🌰`, "egg");
+  if (id === "night" && e) toast("Ночной обход: начислено +20 Б");
+  if (e) floatSticker(`+${e.coins} Б`, "egg");
   if (S.view === "quests") refresh();
 }
 
@@ -1840,8 +1969,8 @@ export async function start(backend: Backend): Promise<void> {
   const streak = checkIn();
   if (streak)
     setTimeout(() => {
-      toast(`Стрик ${streak.days} ${plural(streak.days, "день", "дня", "дней")} подряд 🔥 +${streak.coins} 🌰`);
-      floatSticker(`+${streak.coins} 🌰`, "coin");
+      toast(`Серия визитов: ${streak.days} ${plural(streak.days, "день", "дня", "дней")} подряд (+${streak.coins} Б)`);
+      floatSticker(`+${streak.coins} Б`, "coin");
     }, 1800);
   const hour = new Date().getHours();
   if (hour < 5) setTimeout(() => triggerEgg("night"), 3500);

@@ -36,6 +36,7 @@ supabase/.branches/
 .DS_Store
 Thumbs.db
 dist-e2e-*/
+dist-pitch-shots/
 /dist/
 
 # private course documents (kept locally, not published)

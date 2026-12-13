@@ -8,8 +8,34 @@ import { db, type LocalComplaint } from "./db";
 import { blobToDataUrl } from "./photos";
 
 const ME = "local-user";
-/** Bumped when the demo data changes, so returning visitors get the new seed (v2: comments). */
-const SEED_VERSION = 2;
+/** Bumped when the demo data changes, so returning visitors get the new seed (v4: clean borderless before/after visuals). */
+const SEED_VERSION = 4;
+
+const svgUri = (svg: string): string => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
+function demoBeforeAfter(n: number): { before: string; after: string } | null {
+  if (n === 5) {
+    return {
+      before: svgUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d6dc"/><stop offset="1" stop-color="#e5e1d7"/></linearGradient></defs><rect width="800" height="500" fill="url(#s)"/><rect y="330" width="800" height="170" fill="#a8a399"/><rect x="90" y="190" width="620" height="170" rx="14" fill="#d8d3c8" stroke="#8c877c" stroke-width="4"/><g fill="#5b6944" stroke="#2d3820" stroke-width="3"><rect x="160" y="230" width="130" height="130" rx="8"/><rect x="335" y="230" width="130" height="130" rx="8"/><rect x="510" y="230" width="130" height="130" rx="8"/></g><g fill="#8c6d46" opacity=".92"><circle cx="205" cy="222" r="26"/><circle cx="245" cy="226" r="22"/><circle cx="385" cy="218" r="30"/><circle cx="425" cy="224" r="24"/><circle cx="565" cy="220" r="28"/><circle cx="130" cy="368" r="22"/><circle cx="310" cy="378" r="20"/><circle cx="655" cy="372" r="25"/></g><rect x="255" y="362" width="44" height="22" rx="4" fill="#d65736" transform="rotate(-12 277 373)"/><rect x="475" y="366" width="52" height="20" rx="4" fill="#466f92" transform="rotate(9 501 376)"/></svg>`,
+      ),
+      after: svgUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3e0eb"/><stop offset="1" stop-color="#edf3ee"/></linearGradient></defs><rect width="800" height="500" fill="url(#s2)"/><rect y="330" width="800" height="170" fill="#c7c4ba"/><rect x="90" y="190" width="620" height="170" rx="14" fill="#e6e4dc" stroke="#8da099" stroke-width="4"/><g fill="#1c7a5f" stroke="#0f4d3b" stroke-width="3"><rect x="160" y="236" width="130" height="124" rx="8"/><rect x="335" y="236" width="130" height="124" rx="8"/><rect x="510" y="236" width="130" height="124" rx="8"/></g><g fill="#0f5a46"><rect x="155" y="226" width="140" height="16" rx="5"/><rect x="330" y="226" width="140" height="16" rx="5"/><rect x="505" y="226" width="140" height="16" rx="5"/></g></svg>`,
+      ),
+    };
+  }
+  if (n === 14) {
+    return {
+      before: svgUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#d4e0d8"/><polygon points="240,500 350,220 450,220 560,500" fill="#b4b0a4"/><rect x="80" y="120" width="22" height="220" rx="8" fill="#6b5642"/><rect x="690" y="120" width="24" height="220" rx="8" fill="#6b5642"/><g transform="rotate(-14 400 340)"><rect x="150" y="318" width="490" height="32" rx="14" fill="#d9d5cc" stroke="#5a4f45" stroke-width="3"/><circle cx="560" cy="300" r="56" fill="#4f7b4f"/><circle cx="620" cy="330" r="46" fill="#3f6a41"/><circle cx="510" cy="340" r="42" fill="#5e8a5b"/></g></svg>`,
+      ),
+      after: svgUri(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#d8eadf"/><polygon points="240,500 350,220 450,220 560,500" fill="#d2cec4"/><rect x="80" y="120" width="22" height="220" rx="8" fill="#6b5642"/><circle cx="91" cy="116" r="52" fill="#4f8a5b"/><rect x="690" y="120" width="24" height="220" rx="8" fill="#6b5642"/><circle cx="702" cy="116" r="56" fill="#4f8a5b"/></svg>`,
+      ),
+    };
+  }
+  return null;
+}
 
 /** Demo discussion: [author, text, hours ago]. */
 const DEMO_COMMENTS: Record<number, [string, string, number][]> = {
@@ -83,7 +109,14 @@ function seedComplaints(now = Date.now()): LocalComplaint[] {
       duplicateOf: null,
       createdAt: created,
       updatedAt: (hist[hist.length - 1] as HistoryItem).at,
-      photos: [],
+      photos: (() => {
+        const ba = demoBeforeAfter(o.n);
+        if (!ba) return [];
+        return [
+          { id: `demo-${o.n}-before`, kind: "before" as const, approved: true, data: ba.before },
+          { id: `demo-${o.n}-after`, kind: "after" as const, approved: true, data: ba.after },
+        ];
+      })(),
       author: o.mine ? "вы" : "житель_" + (100 + o.n),
       authorId: o.mine ? ME : null,
       mine: !!o.mine,

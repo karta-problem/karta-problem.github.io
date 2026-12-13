@@ -2,6 +2,7 @@ import { complaintUrl } from "../config";
 import { CONFIRM_NEED, OPEN_STATUSES, STATUSES } from "../domain/constants";
 import { esc, fmtDate, ico, plural } from "../domain/format";
 import { appealText } from "../domain/logic";
+import { priorityOf } from "../domain/smart";
 import type { Complaint } from "../domain/types";
 import { cat, findComplaint, isModerator, S, user } from "../state/store";
 import { galleryPhotos, illuHtml, offlineBanner, photoHtml, statusChip, topbar } from "./common";
@@ -62,20 +63,35 @@ export function viewDetail(): string {
   const canConfirm = open && !c.confirmedByMe;
   const after = c.photos.filter((p) => p.kind === "after");
   const cur = photos[idx];
-  return `<div class="screen">
-    <div class="hero" ${photos.length ? `data-act="lightbox" data-idx="${idx}" title="Открыть фото"` : ""}>
-      ${photoHtml(c, idx)}
-      <div class="hero-top"><button class="icon-btn" data-act="back" aria-label="Назад">${ico("arrow_back")}</button><button class="icon-btn" data-act="share" data-id="${esc(c.id)}" aria-label="Поделиться">${ico("share")}</button></div>
+  const beforePic = photos.find((p) => p.kind === "before" && p.url);
+  const afterPic = photos.find((p) => p.kind === "after" && p.url);
+  const hasCompare = !!(beforePic && afterPic);
+  const prio = priorityOf(c, S.weather?.data);
+  const heroBody = hasCompare
+    ? `<div class="ba-wrap" style="--ba:50%">
+        <img class="ba-img" src="${esc(beforePic.url)}" alt="До решения: ${esc(c.title)}">
+        <div class="ba-after-clip"><img class="ba-img" src="${esc(afterPic.url)}" alt="После решения: ${esc(c.title)}"></div>
+        <div class="ba-divider"><span class="ba-knob">${ico("compare")}</span></div>
+        <span class="ba-tag left">До</span>
+        <span class="ba-tag right">После</span>
+        <input class="ba-range" type="range" min="5" max="95" value="50" aria-label="Сравнение фото До и После">
+      </div>`
+    : `${photoHtml(c, idx)}
       ${photos.length ? (cur?.kind === "after" ? `<span class="hero-label">Фото «после»${cur.approved ? "" : " — ждёт проверки модератором"}</span>` : "") : `<span class="hero-label">Иллюстрация категории — фото не приложено${c.demo ? " (демо-данные)" : ""}</span>`}
-      ${nPh > 1 ? `<button class="icon-btn hero-nav prev" data-photo="${(idx - 1 + nPh) % nPh}" aria-label="Предыдущее фото">${ico("chevron_left")}</button><button class="icon-btn hero-nav next" data-photo="${(idx + 1) % nPh}" aria-label="Следующее фото">${ico("chevron_right")}</button><div class="hero-dots">${Array.from({ length: nPh }, (_, i) => `<i class="${i === idx ? "on" : ""}" data-photo="${i}" role="button" aria-label="Фото ${i + 1} из ${nPh}"></i>`).join("")}</div>` : ""}
+      ${nPh > 1 ? `<button class="icon-btn hero-nav prev" data-photo="${(idx - 1 + nPh) % nPh}" aria-label="Предыдущее фото">${ico("chevron_left")}</button><button class="icon-btn hero-nav next" data-photo="${(idx + 1) % nPh}" aria-label="Следующее фото">${ico("chevron_right")}</button><div class="hero-dots">${Array.from({ length: nPh }, (_, i) => `<i class="${i === idx ? "on" : ""}" data-photo="${i}" role="button" aria-label="Фото ${i + 1} из ${nPh}"></i>`).join("")}</div>` : ""}`;
+  return `<div class="screen">
+    <div class="hero" ${!hasCompare && photos.length ? `data-act="lightbox" data-idx="${idx}" title="Открыть фото"` : ""}>
+      ${heroBody}
+      <div class="hero-top"><button class="icon-btn" data-act="back" aria-label="Назад">${ico("arrow_back")}</button><div class="row">${hasCompare ? `<button class="icon-btn" data-act="lightbox" data-idx="0" aria-label="Открыть фото на весь экран" title="На весь экран">${ico("visibility")}</button>` : ""}<button class="icon-btn" data-act="share" data-id="${esc(c.id)}" aria-label="Поделиться">${ico("share")}</button></div></div>
     </div>
     ${offlineBanner()}
     <div class="detail-head">
-      <div class="row wrap">${statusChip(c.status)}${c.demo ? `<span class="demo-tag">${ico("science")}пример</span>` : ""}</div>
+      <div class="row wrap">${statusChip(c.status)}${open && prio.level !== "normal" ? `<span class="prio-pill ${prio.level}">${ico("priority_high")}${esc(prio.label)}</span>` : ""}${prio.weatherBoost ? `<span class="prio-pill weather">${ico("ac_unit")}Погодный риск</span>` : ""}${c.demo ? `<span class="demo-tag">${ico("science")}пример</span>` : ""}</div>
       <h2>${esc(c.title)}</h2>
       ${c.description ? `<p style="margin:0">${esc(c.description)}</p>` : ""}
       ${c.status === "duplicate" && c.duplicateOf ? `<button class="btn text" data-open="${esc(c.duplicateOf)}" style="align-self:flex-start;padding:0">${ico("call_merge")}Открыть основное обращение</button>` : ""}
     </div>
+    ${open ? `<div class="prio-card"><span class="prio-ring ${prio.level} num">${prio.score}</span><div class="grow"><b style="font-size:14px">Индекс срочности · ${esc(prio.label)}</b><div class="small muted">${esc(prio.reason)}</div></div></div>` : ""}
     <div class="kv">
       ${ico(k.icon)}<span>${esc(k.name)}</span>
       ${ico("place")}<span>${esc(c.address)}<br><span class="small muted">${esc(c.district || "")}${c.district ? " · " : ""}${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}</span></span>
@@ -88,7 +104,9 @@ export function viewDetail(): string {
       <button class="btn outline" data-act="toappeal" data-id="${esc(c.id)}">${ico("description")}Обращение</button>
       ${canConfirm ? `<button class="btn outline" data-act="confirm" data-id="${esc(c.id)}">${ico("task_alt")}Решено</button><button class="btn outline" data-act="notfixed" data-id="${esc(c.id)}" ${c.status !== "resolved_wait" ? "disabled" : ""}>${ico("replay")}Не решено</button>` : ""}
       ${c.confirmedByMe && c.status !== "resolved" ? `<p class="full small muted" style="margin:0">Вы подтвердили, что проблема решена. Подтверждений: ${c.confirms} из ${CONFIRM_NEED}.</p>` : ""}
-      ${c.mine && ["published", "sent", "work"].includes(c.status) ? `<label class="btn outline full" for="after-input">${ico("add_photo_alternate")}Добавить фото «после»</label><input id="after-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden>` : ""}
+      ${c.mine && ["published", "sent", "work"].includes(c.status) ? `<label class="btn outline full" for="after-input">${ico("add_photo_alternate")}Добавить фото «после» (+45 Б)</label><input id="after-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden>` : ""}
+      <button class="btn outline" data-act="poster" data-id="${esc(c.id)}">${ico("download")}Плакат для чата</button>
+      <button class="btn outline" data-act="services">${ico("call")}Службы города</button>
     </div>
     <div class="support-box"><b class="num">${c.supports}</b><span class="small">${plural(c.supports, "житель поддержал", "жителя поддержали", "жителей поддержали")} это обращение${c.status === "resolved_wait" ? `<br>Подтверждений решения: ${c.confirms} из ${CONFIRM_NEED}` : ""}</span></div>
     ${after.length && !photos.some((p) => p.kind === "after") ? `<p class="pad small muted">Автор приложил фото «после» — оно появится после проверки модератором.</p>` : ""}

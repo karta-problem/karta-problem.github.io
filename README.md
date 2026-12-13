@@ -20,13 +20,14 @@
 
 У приложения и сайта одна база, один вход и одни уведомления. Ни то ни другое не зависит от Claude.
 
-Подробнее: [архитектура](docs/ARCHITECTURE.md), [API](docs/API.md), [тестирование](docs/TESTING.md), [ручные шаги](docs/MANUAL_STEPS.md), [политика ПДн](docs/privacy.md).
+Подробнее: [архитектура](docs/ARCHITECTURE.md), [API](docs/API.md), [тестирование](docs/TESTING.md), [ручные шаги](docs/MANUAL_STEPS.md), [политика ПДн](docs/privacy.md), [защита стартапа](docs/PITCH.md).
 
 ## Ссылки
 
 | | Адрес | QR |
 |---|---|---|
 | **Сайт** (телефон и компьютер, устанавливается на главный экран) | <https://virginshumor-ux.github.io/karta-gorodskih-problem/> | <img src="docs/qr-site.png" width="140" alt="QR-код сайта"> |
+| **Питч-сайт для защиты стартапа** (лендинг + режим слайд-шоу `P`) | <https://virginshumor-ux.github.io/karta-gorodskih-problem/pitch.html> | |
 | **APK для Android 8+** (последняя версия) | <https://github.com/virginshumor-ux/karta-gorodskih-problem/releases/latest/download/kgp.apk> | <img src="docs/qr-apk.png" width="140" alt="QR-код APK"> |
 | Все версии | [Releases](https://github.com/virginshumor-ux/karta-gorodskih-problem/releases) | |
 | CI | [GitHub Actions](https://github.com/virginshumor-ux/karta-gorodskih-problem/actions) | |

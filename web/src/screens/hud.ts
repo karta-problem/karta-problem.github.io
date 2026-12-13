@@ -52,7 +52,7 @@ export function hudHtml(): { html: string; withBanner: boolean } {
         <span class="brand-txt"><b>${CITY.name}</b><span>${n} ${plural(n, "обращение", "обращения", "обращений")}</span></span>
       </button>
       <button class="search-chip" data-act="palette" aria-label="Поиск адреса, обращения или действия (Ctrl+K)">${ico("search")}<span>Адрес, обращение или действие</span><kbd>Ctrl K</kbd></button>
-      <button class="lvl-chip desktop-only" data-go="quests" aria-label="Уровень ${lv.level}, ${esc(lv.title)}. Квесты и мини-игры"><span class="lvl-mini num">${lv.level}</span><span><b>${esc(lv.title)}</b><span>🌰 <span class="num">${game().coins}</span> · квесты</span></span></button>
+      <button class="lvl-chip desktop-only" data-go="quests" aria-label="Уровень ${lv.level}, ${esc(lv.title)}. Бонусы и городской патруль"><span class="lvl-mini num">${lv.level}</span><span><b>${esc(lv.title)}</b><span><span class="num">${game().coins}</span> Б · бонусы</span></span></button>
       ${weatherChip()}
       <span class="mobile-only">${bellBtn()}</span>
     </div>
