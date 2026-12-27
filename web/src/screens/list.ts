@@ -1,6 +1,6 @@
 import { DISTRICTS } from "../domain/constants";
 import { esc, ico, plural } from "../domain/format";
-import { filtered, S } from "../state/store";
+import { activeFilterCount, filtered, S } from "../state/store";
 import { bellBtn, itemHtml, offlineBanner, skeletonList, topbar } from "./common";
 
 const SORTS: [typeof S.filter.sort, string, string][] = [
@@ -14,9 +14,12 @@ export function viewList(): string {
   const f = S.filter;
   const districts = [...new Set([...DISTRICTS, ...S.complaints.map((c) => c.district).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "ru"));
   return `<div class="screen">
-    ${topbar("Обращения", { backBtn: false, right: `<button class="icon-btn" data-act="palette" aria-label="Быстрый поиск (Ctrl+K)" title="Быстрый поиск (Ctrl+K)">${ico("search")}</button><span class="mobile-only">${bellBtn()}</span>` })}
+    ${topbar("Обращения", {
+      backBtn: false,
+      right: `<button class="icon-btn mobile-only" data-act="palette" aria-label="Быстрый поиск (Ctrl+K)" title="Быстрый поиск">${ico("search")}</button><span class="mobile-only">${bellBtn()}</span>`,
+    })}
     ${offlineBanner()}
-    <div class="pad"><input class="input" id="search" type="search" placeholder="Поиск по адресу или описанию" value="${esc(S.search)}" aria-label="Поиск"></div>
+    <div class="pad"><input class="input" id="search" type="search" placeholder="Поиск по адресу, району или проблеме" value="${esc(S.search)}" aria-label="Поиск"></div>
     <div class="row" style="overflow-x:auto;padding:12px 16px 4px;scrollbar-width:none">
       ${([["open", "Актуальные"], ["resolved", "Решённые"], ["all", "Все"]] as const).map(([k, t]) => `<button class="chip ${f.status === k ? "on" : ""}" data-status="${k}" aria-pressed="${f.status === k}">${t}</button>`).join("")}
       <button class="chip ${f.mine ? "on" : ""}" data-mine="1" aria-pressed="${f.mine}">${ico("person")}Мои</button>
@@ -34,12 +37,16 @@ export function viewList(): string {
 export function listResults(): string {
   if (S.loading && !S.complaints.length) return skeletonList();
   const items = filtered();
+  const activeF = activeFilterCount();
   const order = {
     new: "сначала новые",
     urgent: "сначала самые срочные",
     near: S.origin ? "сначала ближайшие" : "сначала новые (местоположение неизвестно)",
     popular: "сначала самые поддержанные",
   }[S.filter.sort];
-  return `<p class="pad small muted" style="margin:10px 0 8px">${items.length} ${plural(items.length, "обращение", "обращения", "обращений")} · ${order}</p>
+  return `<div class="row pad" style="margin:10px 0 8px;justify-content:space-between;flex-wrap:wrap">
+      <span class="small muted">${items.length} ${plural(items.length, "обращение", "обращения", "обращений")} · ${order}</span>
+      ${activeF > 0 ? `<button class="btn text" data-act="resetfilters" style="min-height:30px;font-size:13px;padding:0 8px">${ico("restart_alt")}Сбросить (${activeF})</button>` : ""}
+    </div>
     ${items.length ? `<div class="c-list">${items.map(itemHtml).join("")}</div>` : `<div class="empty">${ico("search_off")}<p>Ничего не найдено. Сбросьте фильтры или сообщите о новой проблеме.</p><button class="btn tonal" data-act="resetfilters">Сбросить фильтры</button></div>`}`;
 }

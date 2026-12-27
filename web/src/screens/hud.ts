@@ -2,10 +2,8 @@ import { CITY } from "../domain/constants";
 import { esc, fmtDate, ico, plural } from "../domain/format";
 import { aqiLevel, cityWarnings, wmo } from "../domain/weather";
 import type { Complaint } from "../domain/types";
-import { filtered, findComplaint, S } from "../state/store";
-import { game } from "../game/game";
+import { activeFilterCount, filtered, findComplaint, isDesktop, S } from "../state/store";
 import { bellBtn, photoHtml, statusChip } from "./common";
-import { currentLevel } from "./quests";
 
 function weatherChip(): string {
   const w = S.weather?.data;
@@ -43,34 +41,41 @@ export function hudHtml(): { html: string; withBanner: boolean } {
   const f = S.filter;
   const sel = findComplaint(S.selected);
   const n = filtered().length;
-  const lv = currentLevel();
-  const statusChips: [Filter["status"], string][] = [["open", "Актуальные"], ["resolved", "Решённые"], ["all", "Все"]];
+  const activeF = activeFilterCount();
+  const statusChips: [Filter["status"], string][] = [
+    ["open", "Актуальные"],
+    ["resolved", "Решённые"],
+    ["all", "Все"],
+  ];
   const html = `
     <div class="map-top">
       <button class="brand-chip mobile-only" data-go="list" aria-label="Открыть список обращений">
-        <span class="brand-mark">${ico("location_on", "fill")}<span class="lvl-badge num" data-go="quests" title="Уровень ${lv.level}: ${esc(lv.title)}">${lv.level}</span></span>
+        <span class="brand-mark">${ico("location_on", "fill")}</span>
         <span class="brand-txt"><b>${CITY.name}</b><span>${n} ${plural(n, "обращение", "обращения", "обращений")}</span></span>
       </button>
       <button class="search-chip" data-act="palette" aria-label="Поиск адреса, обращения или действия (Ctrl+K)">${ico("search")}<span>Адрес, обращение или действие</span><kbd>Ctrl K</kbd></button>
-      <button class="lvl-chip desktop-only" data-go="quests" aria-label="Уровень ${lv.level}, ${esc(lv.title)}. Бонусы и городской патруль"><span class="lvl-mini num">${lv.level}</span><span><b>${esc(lv.title)}</b><span><span class="num">${game().coins}</span> Б · бонусы</span></span></button>
+      ${activeF > 0 ? `<button class="chip raised reset-chip desktop-only" data-act="resetfilters" title="Сбросить активные фильтры">${ico("restart_alt")}Сбросить (${activeF})</button>` : ""}
       ${weatherChip()}
+      <button class="icon-btn tonal desktop-only" data-go="guide" aria-label="Инструкция по сервису" title="Как пользоваться сервисом">${ico("help")}</button>
       <span class="mobile-only">${bellBtn()}</span>
     </div>
     ${warn ? `<button class="ice-banner ${warn.level === "bad" ? "bad" : ""}" data-go="weather">${ico(warn.icon, "fill")}<span class="grow">${esc(warn.text)}</span>${ico("chevron_right")}</button>` : ""}
-    <div class="filter-row" role="toolbar" aria-label="Фильтры">
+    <div class="filter-row mobile-only" role="toolbar" aria-label="Фильтры">
+      ${activeF > 0 ? `<button class="chip raised reset-chip" data-act="resetfilters">${ico("restart_alt")}Сбросить (${activeF})</button>` : ""}
       ${statusChips.map(([k, t]) => `<button class="chip raised ${f.status === k ? "on" : ""}" data-status="${k}" aria-pressed="${f.status === k}">${t}</button>`).join("")}
       <button class="chip raised ${f.mine ? "on" : ""}" data-mine="1" aria-pressed="${f.mine}">${ico("person")}Мои</button>
-      ${S.cats.slice(0, 8).map((c) => `<button class="chip raised ${f.cats.has(c.id) ? "on" : ""}" data-cat="${c.id}" aria-pressed="${f.cats.has(c.id)}">${ico(c.icon)}${esc(c.name)}</button>`).join("")}
+      ${S.cats.map((c) => `<button class="chip raised ${f.cats.has(c.id) ? "on" : ""}" data-cat="${c.id}" aria-pressed="${f.cats.has(c.id)}">${ico(c.icon)}${esc(c.name)}</button>`).join("")}
     </div>
     <div class="map-fabs">
       <button class="icon-btn tonal mobile-only" data-act="palette" aria-label="Поиск">${ico("search")}</button>
       <button class="icon-btn tonal ${S.heat ? "on" : ""}" data-act="heat" aria-pressed="${S.heat}" aria-label="Тепловая карта проблем" title="Тепловая карта проблем">${ico("local_fire_department", S.heat ? "fill" : "")}</button>
-      <button class="icon-btn tonal" data-act="zoomin" aria-label="Приблизить">${ico("add")}</button>
-      <button class="icon-btn tonal" data-act="zoomout" aria-label="Отдалить">${ico("remove")}</button>
-      <button class="icon-btn tonal" data-act="locate" aria-label="Моё местоположение">${ico("my_location")}</button>
+      <button class="icon-btn tonal" data-act="zoomin" aria-label="Приблизить" title="Приблизить">${ico("add")}</button>
+      <button class="icon-btn tonal" data-act="zoomout" aria-label="Отдалить" title="Отдалить">${ico("remove")}</button>
+      <button class="icon-btn tonal" data-act="centercity" aria-label="Центр Красноярска" title="Вернуться в центр Красноярска">${ico("location_city")}</button>
+      <button class="icon-btn tonal" data-act="locate" aria-label="Моё местоположение" title="Моё местоположение">${ico("my_location")}</button>
     </div>
-    ${S.mapMode === "snapshot" ? `<div class="map-mode">${ico("cloud_off")} Встроенная карта: сервер карт недоступен</div>` : S.offlineSince ? `<div class="map-mode">${ico("cloud_off")} Нет сети — сохранённые данные</div>` : S.heat ? `<div class="map-mode">${ico("local_fire_department")} Тепловая карта: чем ярче, тем больше проблем и поддержек</div>` : ""}
-    ${sel && !S.heat ? sheetHtml(sel) : ""}
+    ${S.mapMode === "snapshot" ? `<div class="map-mode">${ico("cloud_off")} Встроенная карта: сервер карт недоступен</div>` : S.offlineSince ? `<div class="map-mode">${ico("cloud_off")} Нет сети — сохранённые данные</div>` : S.heat ? `<div class="map-mode">${ico("local_fire_department")} Тепловая карта: чем ярче, тем выше концентрация проблем</div>` : ""}
+    ${sel && !S.heat && !(isDesktop() && S.view === "detail" && S.detailId === sel.id) ? sheetHtml(sel) : ""}
   `;
   return { html, withBanner: !!warn };
 }

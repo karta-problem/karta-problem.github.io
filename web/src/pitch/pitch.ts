@@ -1,32 +1,202 @@
-// Pitch site for the startup defence: landing in normal mode, full-screen slides in presenter mode (P).
+// Pitch site 2026 Motion Edition: generative Canvas 2D hero, scroll choreography, interactive guide & presenter mode.
 import "./pitch.css";
 import { CALC_PRESETS, CITY_CONFIGS, FUNDS, money, nf, revenue, type CalcInput } from "./model";
 
 document.documentElement.classList.add("js");
-// PDF export: closed <details> are not printed, so open the FAQ answers for the print.
 addEventListener("beforeprint", () => document.querySelectorAll("details").forEach((d) => (d.open = true)));
 
-/**
- * Customer validation. Fill in REAL numbers before the defence (interviews, survey, letters of intent):
- * the block on the "Технологии и готовность" slide appears only when at least one value is set.
- * Never put invented numbers here — judges ask for the raw data.
- */
-const VALIDATION: { value: string; label: string }[] = [
-  // { value: "42", label: "интервью с жителями Красноярска" },
-  // { value: "312", label: "ответов в опросе, 78 % готовы пользоваться" },
-  // { value: "1", label: "письмо о намерениях от управляющей компании" },
-];
+const VALIDATION: { value: string; label: string }[] = [];
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T | null;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => [...root.querySelectorAll(sel)] as T[];
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- generative refractive glass hero canvas ----------
+
+function initHeroCanvas(): void {
+  const canvas = $<HTMLCanvasElement>("#hero-canvas");
+  if (!canvas || reduceMotion) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  let w = 0;
+  let h = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let mx = 0.65;
+  let my = 0.42;
+  let tx = mx;
+  let ty = my;
+  let visible = true;
+
+  const resize = () => {
+    const r = canvas.getBoundingClientRect();
+    w = Math.max(1, Math.floor(r.width));
+    h = Math.max(1, Math.floor(r.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+  addEventListener("resize", resize);
+
+  const io = new IntersectionObserver((es) => {
+    visible = es[0]?.isIntersecting ?? true;
+  });
+  io.observe(canvas);
+
+  addEventListener(
+    "pointermove",
+    (e) => {
+      tx = e.clientX / Math.max(1, innerWidth);
+      ty = e.clientY / Math.max(1, innerHeight);
+    },
+    { passive: true },
+  );
+
+  const orbs = [
+    { x: 0.72, y: 0.36, r: 0.36, c: "rgba(45, 212, 191, 0.22)", sp: 0.00055, ph: 0 },
+    { x: 0.56, y: 0.62, r: 0.30, c: "rgba(96, 165, 250, 0.17)", sp: 0.00042, ph: 2.1 },
+    { x: 0.84, y: 0.66, r: 0.28, c: "rgba(251, 113, 133, 0.16)", sp: 0.00048, ph: 4.2 },
+    { x: 0.18, y: 0.78, r: 0.26, c: "rgba(224, 84, 46, 0.14)", sp: 0.00038, ph: 1.3 },
+  ];
+
+  const draw = (t: number) => {
+    requestAnimationFrame(draw);
+    if (!visible) return;
+    mx += (tx - mx) * 0.045;
+    my += (ty - my) * 0.045;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle architectural dot grid
+    const gap = 46;
+    ctx.fillStyle = "rgba(255,255,255,0.065)";
+    for (let x = (gap / 2) | 0; x < w; x += gap) {
+      for (let y = (gap / 2) | 0; y < h; y += gap) {
+        ctx.fillRect(x, y, 1.3, 1.3);
+      }
+    }
+
+    // Refractive luminous orbs reacting to pointer
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    const base = Math.min(w, h);
+    for (const o of orbs) {
+      const ox = (o.x + Math.sin(t * o.sp + o.ph) * 0.06 + (mx - 0.5) * 0.09) * w;
+      const oy = (o.y + Math.cos(t * o.sp * 1.15 + o.ph) * 0.06 + (my - 0.5) * 0.08) * h;
+      const rad = o.r * base * 1.15;
+      const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, rad);
+      g.addColorStop(0, o.c);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(ox, oy, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Iridescent glass wave ribbons (kinetic Swiss-editorial linework)
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      const yBase = h * (0.28 + i * 0.22);
+      for (let x = 0; x <= w; x += 24) {
+        const wave =
+          Math.sin(x * 0.0038 + t * (0.0007 + i * 0.00018) + i * 1.6) * (34 + i * 12) +
+          Math.cos(x * 0.0018 - t * 0.00045 + mx * 3) * 18;
+        const y = yBase + wave + (my - 0.5) * 28;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = i === 0 ? "rgba(94, 234, 212, 0.22)" : i === 1 ? "rgba(96, 165, 250, 0.15)" : "rgba(251, 113, 133, 0.14)";
+      ctx.lineWidth = i === 0 ? 1.6 : 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  requestAnimationFrame(draw);
+}
+
+// ---------- subtle 3D cursor tilt on showcase stages ----------
+
+function initTilt(): void {
+  if (reduceMotion) return;
+  $$<HTMLElement>("[data-tilt]").forEach((el) => {
+    el.addEventListener("pointermove", (e) => {
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      el.style.transform = `perspective(1000px) rotateY(${(px * 7).toFixed(2)}deg) rotateX(${(-py * 6).toFixed(2)}deg)`;
+    });
+    el.addEventListener("pointerleave", () => {
+      el.style.transform = "";
+    });
+  });
+}
+
+// ---------- interactive citizen guide stepper ----------
+
+const GUIDE_STEPS = [
+  {
+    title: "Сфотографируйте дефект и скройте лишнее на экране",
+    text: "Откройте приложение (PWA или Android), нажмите «+» и сделайте 1–3 фото. Встроенная кисть размытия позволяет в пару касаний скрыть лица прохожих и номера автомобилей прямо до отправки — EXIF-метаданные удаляются автоматически.",
+    metaLabel: "Требования 152-ФЗ",
+    metaText: "Публикуется только ваш никнейм. Без личных данных и без скрытой телеметрии.",
+  },
+  {
+    title: "Точка на карте ставится сама, дубли отсекаются",
+    text: "Сервис считывает GPS-координаты или определяет ваше положение, подсказывает адрес и район Красноярска, а перед публикацией ищет похожие обращения в радиусе 30 метров через PostGIS — вместо дубля можно поддержать уже открытое.",
+    metaLabel: "Экономия времени",
+    metaText: "Полное оформление обращения занимает менее 60 секунд и работает даже в офлайне.",
+  },
+  {
+    title: "Сформируйте официальное обращение по 59-ФЗ в 1 клик",
+    text: "Карточка обращения автоматически собирает структурированный текст с точным адресом, координатами и профильным ведомством. Нажмите «Скопировать» и отправьте в «Госуслуги. Решаем вместе» — по закону ответ обязателен за 30 дней.",
+    metaLabel: "Навигация и связь",
+    metaText: "В карточке доступны Яндекс Карты, копирование координат, плакат для чата и прямые номера 005 / 112.",
+  },
+  {
+    title: "Прозрачный контроль и народная приёмка ремонта",
+    text: "Отслеживайте смену статусов, сроки SLA и рейтинг районов. Когда служба отчитается о ремонте, жители проверяют результат: нужны 3 подтверждения или фото «после» с интерактивным ползунком «До / После».",
+    metaLabel: "Проверка качества",
+    metaText: "Если дефект остался, кнопка «Не решено» возвращает обращение в актуальные.",
+  },
+];
+
+function initGuideWidget(): void {
+  const stage = $("#gw-stage");
+  const tabs = $$<HTMLButtonElement>(".gw-tab");
+  if (!stage || !tabs.length) return;
+
+  const showStep = (idx: number) => {
+    const s = GUIDE_STEPS[idx] ?? GUIDE_STEPS[0]!;
+    tabs.forEach((b, i) => {
+      const on = i === idx;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    stage.innerHTML = `
+      <div>
+        <h3>${s.title}</h3>
+        <p>${s.text}</p>
+      </div>
+      <div class="gw-meta">
+        <small>${s.metaLabel}</small>
+        <b>${s.metaText}</b>
+      </div>
+    `;
+  };
+
+  tabs.forEach((b) => b.addEventListener("click", () => showStep(Number(b.dataset.gstep ?? 0))));
+  showStep(0);
+}
 
 // ---------- static blocks from data ----------
 
 function renderValidation(): void {
   const box = $("#validation");
   if (!box || !VALIDATION.length) return;
-  box.innerHTML = `<h3>🗣️ Валидация с пользователями</h3><div class="val-row">${VALIDATION.map((v) => `<div><b>${v.value}</b><span>${v.label}</span></div>`).join("")}</div>`;
+  box.innerHTML = `<h3>Валидация с пользователями</h3><div class="val-row">${VALIDATION.map((v) => `<div><b>${v.value}</b><span>${v.label}</span></div>`).join("")}</div>`;
   box.hidden = false;
 }
 
@@ -38,7 +208,7 @@ function renderFunds(): void {
     `<ul class="funds-legend">${FUNDS.map((f) => `<li><i style="background:${f.color}"></i><span>${f.label}</span><b>${nf(f.pct * 10)} тыс. ₽</b></li>`).join("")}</ul>`;
 }
 
-// ---------- city builder (national scalability) ----------
+// ---------- city builder ----------
 
 function initCityBuilder(): void {
   const pills = $("#cb-pills");
@@ -70,9 +240,7 @@ function initCityBuilder(): void {
     `;
   };
 
-  pills.innerHTML = CITY_CONFIGS.map(
-    (c) => `<button type="button" role="tab" data-city="${c.id}">${c.name}</button>`,
-  ).join("");
+  pills.innerHTML = CITY_CONFIGS.map((c) => `<button type="button" role="tab" data-city="${c.id}">${c.name}</button>`).join("");
   pills.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-city]");
     if (b?.dataset.city) render(b.dataset.city);
@@ -80,7 +248,7 @@ function initCityBuilder(): void {
   render(CITY_CONFIGS[0]!.id);
 }
 
-// ---------- counters and reveal ----------
+// ---------- counters, scroll progress & reveal ----------
 
 function animateCount(el: HTMLElement): void {
   if (el.dataset.done) return;
@@ -93,7 +261,7 @@ function animateCount(el: HTMLElement): void {
     return;
   }
   const t0 = performance.now();
-  const dur = 1000;
+  const dur = 1050;
   const tick = (t: number) => {
     const k = Math.min(1, (t - t0) / dur);
     const e = 1 - Math.pow(1 - k, 3);
@@ -116,6 +284,8 @@ function initReveal(): void {
     { threshold: 0.14 },
   );
   $$(".slide").forEach((s) => io.observe(s));
+  // Trigger hero counters immediately
+  $$("#cover .count").forEach(animateCount);
 }
 
 function initNavHighlight(): void {
@@ -131,7 +301,14 @@ function initNavHighlight(): void {
     { rootMargin: "-45% 0px -50% 0px" },
   );
   $$(".slide").forEach((s) => io.observe(s));
-  addEventListener("scroll", () => $("#topnav")?.classList.toggle("scrolled", scrollY > 10), { passive: true });
+
+  const bar = $("#scroll-bar");
+  const onScroll = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    if (bar) bar.style.width = `${Math.min(100, (scrollY / max) * 100)}%`;
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 }
 
 // ---------- revenue calculator ----------
@@ -169,9 +346,7 @@ function initCalc(): void {
   };
 
   if (presetsBox) {
-    presetsBox.innerHTML = CALC_PRESETS.map(
-      (p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`,
-    ).join("");
+    presetsBox.innerHTML = CALC_PRESETS.map((p) => `<button type="button" data-preset="${p.id}">${p.label}</button>`).join("");
     presetsBox.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-preset]");
       const p = CALC_PRESETS.find((x) => x.id === b?.dataset.preset);
@@ -194,7 +369,7 @@ function skipAppOnboarding(): void {
   try {
     if (!localStorage.getItem("kgp.onboarded")) localStorage.setItem("kgp.onboarded", "true");
   } catch {
-    // ignore storage errors in restricted contexts
+    // ignore
   }
 }
 
@@ -257,10 +432,7 @@ function buildGrid(): void {
   const list = $("#pres-grid-list");
   if (!list || list.childElementCount) return;
   list.innerHTML = slides()
-    .map(
-      (s, i) =>
-        `<button type="button" data-jump="${i}"><span>${String(i + 1).padStart(2, "0")}</span><b>${s.dataset.title ?? s.id}</b></button>`,
-    )
+    .map((s, i) => `<button type="button" data-jump="${i}"><span>${String(i + 1).padStart(2, "0")}</span><b>${s.dataset.title ?? s.id}</b></button>`)
     .join("");
 }
 
@@ -331,9 +503,7 @@ function enterPresent(): void {
   const hash = location.hash.slice(1);
   const list = slides();
   let start = list.findIndex((s) => s.id === hash);
-  if (start < 0) {
-    start = list.findIndex((s) => s.getBoundingClientRect().bottom > innerHeight * 0.4);
-  }
+  if (start < 0) start = list.findIndex((s) => s.getBoundingClientRect().bottom > innerHeight * 0.4);
   document.body.classList.add("present");
   $("#pres-ui")!.hidden = false;
   show(Math.max(0, start));
@@ -408,9 +578,7 @@ function initPresenter(): void {
       if (gridOpen) {
         e.preventDefault();
         toggleGrid(false);
-      } else if (!document.fullscreenElement) {
-        exitPresent();
-      }
+      } else if (!document.fullscreenElement) exitPresent();
       return;
     }
     if (k === "g" || k === "п") {
@@ -434,7 +602,6 @@ function initPresenter(): void {
     else if (k === "p" || k === "з") exitPresent();
   });
 
-  // swipe on a phone or tablet
   let x0: number | null = null;
   document.addEventListener("touchstart", (e) => (x0 = presenting() ? (e.touches[0]?.clientX ?? null) : null), { passive: true });
   document.addEventListener("touchend", (e) => {
@@ -447,6 +614,9 @@ function initPresenter(): void {
   if (new URLSearchParams(location.search).has("present")) enterPresent();
 }
 
+initHeroCanvas();
+initTilt();
+initGuideWidget();
 renderValidation();
 renderFunds();
 initCityBuilder();

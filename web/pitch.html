@@ -3,133 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f6a64">
-<title>Карта городских проблем — город, который чинят вместе</title>
-<meta name="description" content="Гражданская платформа для городов России: жители за 60 секунд сообщают о проблемах городской среды, соседи задают приоритет, администрация и УК видят аналитику, а решение подтверждают жители. Готовый MVP: Android + PWA + PostGIS.">
+<meta name="theme-color" content="#0a0c0f">
+<title>Карта городских проблем — Красноярск · Цифровая платформа</title>
+<meta name="description" content="Платформа гражданского мониторинга и бизнес-аналитики для городов России: фиксация проблем за 60 секунд, размытие по 152-ФЗ, автотекст по 59-ФЗ, аналитика районов и SLA.">
 <meta property="og:title" content="Карта городских проблем — город, который чинят вместе">
-<meta property="og:description" content="Жители сообщают о проблемах за 60 секунд, соседи поддерживают, администрация видит приоритеты. Готовый MVP на Android и в браузере.">
+<meta property="og:description" content="Жители сообщают о проблемах за 60 секунд, соседи задают приоритеты, службы видят аналитику, а ремонт подтверждают сами жители.">
 <meta property="og:image" content="https://karta-problem.github.io/pitch/og.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap">
 </head>
 <body>
 
-<header class="topnav" id="topnav">
-  <a class="brand" href="#cover"><span class="brand-pin">📍</span><span>Карта<br>проблем</span></a>
-  <nav class="topnav-links" aria-label="Разделы">
-    <a href="#problem">Проблема</a>
-    <a href="#solution">Решение</a>
-    <a href="#demo">Демо</a>
-    <a href="#value">B2G</a>
-    <a href="#market">Рынок</a>
-    <a href="#model">Модель</a>
-    <a href="#traction">Технологии</a>
-    <a href="#team">Команда</a>
-    <a href="#ask">Запрос</a>
-  </nav>
-  <div class="topnav-actions">
-    <button class="btn small ghost" data-act="print" title="Сохранить как PDF">PDF</button>
-    <button class="btn small dark" data-act="present" title="Режим презентации (P)">▶ Презентация</button>
+<div class="scroll-meter" aria-hidden="true"><i id="scroll-bar"></i></div>
+
+<header class="topnav-wrap" id="topnav">
+  <div class="topnav">
+    <a class="brand" href="#cover" aria-label="Карта городских проблем — в начало">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">Карта проблем</span>
+    </a>
+    <nav class="topnav-links" aria-label="Разделы">
+      <a href="#problem">Проблема</a>
+      <a href="#solution">Инструкция</a>
+      <a href="#demo">Демо</a>
+      <a href="#market">Масштаб</a>
+      <a href="#team">Команда</a>
+    </nav>
+    <div class="topnav-actions">
+      <a class="btn small pill-light" href="./" target="_blank" rel="noopener">Открыть карту</a>
+      <button class="btn small pill-accent" data-act="present" title="Режим презентации (P)">Слайд-шоу</button>
+    </div>
   </div>
 </header>
 
 <main id="deck">
 
-<!-- 1. ОБЛОЖКА -->
-<section class="slide cover" id="cover" data-title="Обложка" data-notes="Здравствуйте! Мы — команда «Карты городских проблем» из Красноярска (СФУ). Одной фразой: мы делаем платформу, с которой города России чинят вместе — жители, соседи, УК и администрация. У нас не слайды-обещания, а готовый продукт на Android и в браузере. Покажу, как он работает, почему масштабируется на всю страну, кто платит и что нам нужно.">
+<!-- 1. ОБЛОЖКА (OBSIDIAN MOTION HERO) -->
+<section class="slide cover dark-band" id="cover" data-title="Обложка" data-notes="Здравствуйте! Мы — команда «Карты городских проблем» из Красноярска (ИУБП СФУ). Мы разработали платформу гражданского мониторинга и бизнес-аналитики: жители фиксируют дефекты городской среды за 60 секунд, соседи задают приоритеты, а администрация и УК получают единую карту и аналитику по районам.">
+  <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-glow" aria-hidden="true"></div>
   <div class="slide-in cover-grid">
     <div class="cover-text">
       <div class="chips">
-        <span class="chip lime">TRL 6–7 · MVP готов</span>
-        <span class="chip">Android + PWA + PostGIS</span>
-        <span class="chip">Красноярск → 1&nbsp;117 городов РФ</span>
+        <span class="chip glass-hi"><i class="dot-live"></i>TRL 6–7 · Рабочий MVP</span>
+        <span class="chip glass">PWA + Android + PostGIS</span>
+        <span class="chip glass">Красноярск → 1&nbsp;117 городов РФ</span>
       </div>
-      <h1 class="mega">Город, который <span class="mark">чинят</span> вместе</h1>
-      <p class="lead">Жители за <b>60&nbsp;секунд</b> сообщают о ямах, тёмных дворах, свалках и сосульках. Соседи задают <b>приоритет</b>. Администрация и УК видят, что чинить в первую очередь — а&nbsp;закрытие подтверждают <b>сами жители</b>.</p>
+      <h1 class="mega">Город, который <span class="grad-txt">чинят</span> вместе</h1>
+      <p class="lead">Жители за <b>60&nbsp;секунд</b> сообщают о ямах, тёмных дворах, свалках и наледи. Соседи формируют <b>объективный приоритет</b>, а&nbsp;выполненный ремонт подтверждают <b>сами жители</b>.</p>
       <div class="cta-row">
-        <a class="btn big orange" href="./" target="_blank" rel="noopener">Открыть приложение ↗</a>
-        <a class="btn big" href="#demo">Живое демо</a>
-        <button class="btn big dark" data-act="present">▶ Слайд-шоу</button>
+        <a class="btn big pill-accent" href="./" target="_blank" rel="noopener">Открыть приложение <span aria-hidden="true">↗</span></a>
+        <a class="btn big pill-glass" href="#demo">Живое демо</a>
+        <a class="btn big pill-glass" href="#solution">Инструкция</a>
       </div>
       <dl class="kpis">
-        <div><dt class="count" data-to="2">2</dt><dd>платформы:<br>Android и сайт</dd></div>
+        <div><dt class="count" data-to="2">2</dt><dd>клиента:<br>PWA и Android</dd></div>
         <div><dt class="count" data-to="270" data-suffix="+">270+</dt><dd>автотестов<br>в CI/CD</dd></div>
-        <div><dt><span class="count" data-to="60">60</span>&nbsp;с</dt><dd>на одно<br>обращение</dd></div>
+        <div><dt><span class="count" data-to="60">60</span>&nbsp;с</dt><dd>на создание<br>обращения</dd></div>
         <div><dt><span class="count" data-to="3">3</span>&nbsp;дня</dt><dd>запуск нового<br>города РФ</dd></div>
       </dl>
     </div>
-    <div class="cover-visual">
-      <div class="phone tilt-r"><img src="pitch/m-map.png" alt="Экран векторной карты обращений в приложении" loading="eager"></div>
-      <div class="phone small tilt-l"><img src="pitch/m-detail.png" alt="Карточка обращения с историей статусов" loading="eager"></div>
-      <span class="sticker s1">🕳️ яма</span>
-      <span class="sticker s2">💡 не горит</span>
-      <span class="sticker s3">🧊 наледь</span>
+    <div class="cover-visual" data-tilt>
+      <div class="stage-ring" aria-hidden="true"></div>
+      <div class="phone phone-main"><img src="pitch/m-map.png" alt="Экран векторной карты обращений в приложении" loading="eager"></div>
+      <div class="phone phone-sub"><img src="pitch/m-detail.png" alt="Карточка обращения с историей статусов" loading="eager"></div>
+      <div class="telemetry t1"><i class="dot-coral"></i><span>Яма · 18 поддержек</span></div>
+      <div class="telemetry t2"><i class="dot-teal"></i><span>152-ФЗ · размытие фото</span></div>
+      <div class="telemetry t3"><i class="dot-blue"></i><span>59-ФЗ · текст в 1 клик</span></div>
     </div>
   </div>
 </section>
 
-<!-- 2. ПРОБЛЕМА -->
-<section class="slide" id="problem" data-title="Проблема" data-notes="Каждый из нас видел яму, в которую уже кто-то влетел, или двор без света. Что делают люди? Пишут в паблик ВК, ругаются в чате дома — и всё. Сигналы разбросаны по десяткам каналов, дублируются и тонут. Администрация и ЦУР не видят единой карты приоритетов, а житель не видит результата. Для большинства регионов России полгода снега, гололёда и сосулек — это вопрос безопасности, а не просто удобства.">
+<!-- KINETIC MARQUEE BAND -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span><b>01</b> Фиксация за 60 сек</span>
+    <span><b>02</b> Размытие лиц и номеров 152-ФЗ</span>
+    <span><b>03</b> Антидубль PostGIS 30 м</span>
+    <span><b>04</b> Официальный текст 59-ФЗ</span>
+    <span><b>05</b> Тепловая карта и SLA</span>
+    <span><b>06</b> Аналитика Loginom + Power BI</span>
+    <span><b>07</b> Офлайн-очередь PWA</span>
+    <span><b>01</b> Фиксация за 60 сек</span>
+    <span><b>02</b> Размытие лиц и номеров 152-ФЗ</span>
+    <span><b>03</b> Антидубль PostGIS 30 м</span>
+    <span><b>04</b> Официальный текст 59-ФЗ</span>
+    <span><b>05</b> Тепловая карта и SLA</span>
+    <span><b>06</b> Аналитика Loginom + Power BI</span>
+    <span><b>07</b> Офлайн-очередь PWA</span>
+  </div>
+</div>
+
+<!-- 2. ПРОБЛЕМА (IVORY BENTO) -->
+<section class="slide light-band" id="problem" data-title="Проблема" data-notes="Жалобы жителей разбросаны по десяткам чатов и пабликов, дублируются и теряются. Администрация и ЦУР не видят единой картины приоритетов, а житель не видит результата. В сибирских городах промедление с наледью, освещением и дорогами напрямую влияет на безопасность.">
   <div class="slide-in">
-    <p class="kicker">01 · Проблема</p>
-    <h2 class="title">Жалобы есть. <span class="mark-o">Картины нет.</span></h2>
+    <div class="head-row">
+      <span class="pill-num">01 · Проблема</span>
+      <h2 class="title">Жалобы есть. <span class="mark-o">Единой картины нет.</span></h2>
+    </div>
     <div class="grid4">
-      <article class="card tilt1"><div class="emoji">🗯️</div><h3>Сигналы тонут</h3><p>Яма — в паблике ВК, фонарь — в чате дома, свалка — в звонке на горячую линию. Жалобы разбросаны по десяткам каналов и теряются.</p></article>
-      <article class="card tilt2"><div class="emoji">🗺️</div><h3>Нет приоритетов</h3><p>Власть и УК не видят единой тепловой карты: где болит сильнее всего и сколько жителей это затрагивает. Ремонт планируют вслепую.</p></article>
-      <article class="card tilt3"><div class="emoji">🔇</div><h3>Нет обратной связи</h3><p>Житель не знает, приняли ли сигнал и починили ли проблему. Нет доверия — закрепляется привычка «писать бесполезно».</p></article>
-      <article class="card tilt4 ink"><div class="emoji">🥶</div><h3>Цена промедления</h3><p>Полгода снега, наледи, сосулек и режим «чёрного неба». Для российских городов быстрая реакция — вопрос здоровья и безопасности.</p></article>
+      <article class="card"><span class="card-idx">01</span><h3>Сигналы тонут</h3><p>Яма — в городском паблике, неработающий фонарь — в чате дома, свалка — в звонке. Сигналы разбросаны по каналам и теряются без статуса.</p></article>
+      <article class="card"><span class="card-idx">02</span><h3>Нет приоритетов</h3><p>Ведомства и УК не видят единой тепловой карты: где концентрация проблем выше всего и сколько жителей затронуто.</p></article>
+      <article class="card"><span class="card-idx">03</span><h3>Нет обратной связи</h3><p>Житель не понимает, принято ли обращение в работу и кто отвечает. Формируется устойчивое недоверие к каналам связи.</p></article>
+      <article class="card ink"><span class="card-idx">04</span><h3>Цена промедления</h3><p>Полгода снега, наледи, сосулек и режим НМУ. Для Красноярска и городов Сибири скорость реакции — вопрос безопасности и здоровья.</p></article>
     </div>
-    <blockquote class="quote">Яму видели сотни людей. Сообщить туда, где её реально починят, не стал никто — «всё равно бесполезно».<cite>— привычка, которую мы меняем на прозрачный цикл от фото до подтверждения ремонта</cite></blockquote>
+    <blockquote class="quote">Дефект видели сотни жителей, но никто не подал структурированное обращение с координатами — «всё равно бесполезно».<cite>— разрыв, который мы закрываем прозрачным циклом от фото до народного подтверждения ремонта</cite></blockquote>
   </div>
 </section>
 
-<!-- 3. РЕШЕНИЕ -->
-<section class="slide" id="solution" data-title="Решение" data-notes="Наше решение — замкнутый цикл из шести шагов. Фото с автоочисткой EXIF, место определяется само, проверка дублей в радиусе 30 метров через PostGIS, чтобы одну яму не отправили сто раз. Соседи жмут «Я тоже видел» — так рождается объективный приоритет. В один клик формируем официальное обращение для «Госуслуги. Решаем вместе». А закрывают проблему сами жители: 3 подтверждения или фото «после».">
+<!-- 3. РЕШЕНИЕ И ИНСТРУКЦИЯ (OBSIDIAN INTERACTIVE STEPPER) -->
+<section class="slide dark-band" id="solution" data-title="Решение и инструкция" data-notes="Наше решение — замкнутый цикл из 6 шагов и простая пошаговая инструкция для жителя: сфотографировал, размыл лица и номера, поставил точку (с проверкой дублей в радиусе 30 м), соседи поддержали, в один клик готов текст для Госуслуг по 59-ФЗ, а закрытие подтверждается 3 жителями или фото после.">
   <div class="slide-in">
-    <p class="kicker">02 · Решение</p>
-    <h2 class="title">Замкнутый цикл: от&nbsp;фото до&nbsp;подтверждённого ремонта</h2>
-    <ol class="flow">
-      <li><b>📸</b><h3>Фото + приватность</h3><p>1–3 фото, сжатие, удаление EXIF и встроенное размытие лиц и номеров</p></li>
-      <li><b>📍</b><h3>Место — само</h3><p>Геолокация или EXIF фото, автоподсказка категории и голос</p></li>
-      <li><b>🧭</b><h3>Без дублей</h3><p>Пространственный поиск PostGIS в радиусе 30&nbsp;м до отправки</p></li>
-      <li><b>🙋</b><h3>«Я тоже видел»</h3><p>Поддержка соседей формирует объективный рейтинг срочности</p></li>
-      <li><b>🏛️</b><h3>Официально</h3><p>Готовый текст обращения для «Госуслуги. Решаем вместе»</p></li>
-      <li><b>✅</b><h3>Народный приём</h3><p>3 подтверждения соседей или фото «после» — проблема решена</p></li>
-    </ol>
-    <div class="feature-strip">
-      <span>🔒 Размытие лиц и номеров прямо на фото (Ф-18, 152-ФЗ)</span>
-      <span>↔️ Слайдер «До и После» для подтверждённых ремонтов</span>
-      <span>🎁 Бонусы за реальные находки и партнёрские привилегии</span>
-      <span>🧭 Умный индекс срочности и нормативы SLA</span>
-      <span>📄 Плакат-карточка PNG для чата дома и подъезда</span>
-      <span>📴 Офлайн-очередь, «Мой район», погода и воздух CAMS</span>
+    <div class="head-row">
+      <span class="pill-num dark">02 · Решение и инструкция</span>
+      <h2 class="title">Замкнутый цикл: от&nbsp;фото до&nbsp;<span class="grad-txt">подтверждённого</span> ремонта</h2>
     </div>
+
+    <div class="guide-widget" id="guide-widget">
+      <div class="gw-tabs" role="tablist" aria-label="Пошаговая инструкция жителя">
+        <button type="button" class="gw-tab on" data-gstep="0" role="tab" aria-selected="true"><span>01</span>Фиксация и 152-ФЗ</button>
+        <button type="button" class="gw-tab" data-gstep="1" role="tab" aria-selected="false"><span>02</span>Точка и антидубль</button>
+        <button type="button" class="gw-tab" data-gstep="2" role="tab" aria-selected="false"><span>03</span>Обращение 59-ФЗ</button>
+        <button type="button" class="gw-tab" data-gstep="3" role="tab" aria-selected="false"><span>04</span>Контроль ремонта</button>
+      </div>
+      <div class="gw-stage" id="gw-stage"></div>
+    </div>
+
+    <ol class="flow">
+      <li><span class="f-num">01</span><h3>Фото и приватность</h3><p>До 3 фото, сжатие, удаление EXIF и встроенная кисть размытия лиц и номеров</p></li>
+      <li><span class="f-num">02</span><h3>Точная точка</h3><p>Геолокация или EXIF фото, автоподсказка категории и голосовой ввод</p></li>
+      <li><span class="f-num">03</span><h3>Без дублей</h3><p>Пространственный поиск PostGIS в радиусе 30&nbsp;м до отправки</p></li>
+      <li class="hi"><span class="f-num">04</span><h3>«Я тоже видел»</h3><p>Поддержка соседей формирует объективный рейтинг срочности</p></li>
+      <li><span class="f-num">05</span><h3>Официально</h3><p>Готовый текст обращения для «Госуслуги. Решаем вместе» (59-ФЗ)</p></li>
+      <li class="done-step"><span class="f-num">06</span><h3>Народный приём</h3><p>3 подтверждения соседей или фото «после» — дефект закрыт</p></li>
+    </ol>
   </div>
 </section>
 
-<!-- 4. ЖИВОЕ ДЕМО -->
-<section class="slide" id="demo" data-title="Живое демо" data-notes="Это не прототип в Figma — это работающее приложение на двух платформах. Слева живая версия: можно прямо здесь переключать карту, рейтинг районов, погоду с воздухом и квесты. Прошу жюри навести камеру на QR-код и попробовать самим прямо сейчас — демо-режим работает без регистрации.">
+<!-- 4. ЖИВОЕ ДЕМО (IVORY INTERACTIVE STAGE) -->
+<section class="slide light-band" id="demo" data-title="Живое демо" data-notes="Это работающее приложение на двух платформах. Слева — интерактивный экран: можно переключать карту, инструкцию, аналитику районов и погоду с качеством воздуха. Справа — QR-коды для мгновенного запуска на смартфоне и кнопка входа в B2G-панель модератора.">
   <div class="slide-in demo-grid">
     <div class="demo-phone">
       <div class="demo-tabs" role="tablist" aria-label="Экраны живого демо">
-        <button class="dtab on" data-demo="#/">🗺️ Карта</button>
-        <button class="dtab" data-demo="#/stats">📊 Районы</button>
-        <button class="dtab" data-demo="#/weather">🌡️ Погода</button>
-        <button class="dtab" data-demo="#/quests">⭐ Бонусы</button>
+        <button class="dtab on" data-demo="#/">Карта</button>
+        <button class="dtab" data-demo="#/guide">Инструкция</button>
+        <button class="dtab" data-demo="#/stats">Аналитика</button>
+        <button class="dtab" data-demo="#/weather">Погода и воздух</button>
       </div>
       <div class="phone live">
         <img class="live-fallback" src="pitch/m-map.png" alt="Карта обращений в приложении">
         <iframe id="demo-frame" title="Живое демо приложения" data-src="./#/" hidden></iframe>
-        <button class="demo-start" data-act="demo">▶ Запустить живое демо</button>
+        <button class="demo-start" data-act="demo">Запустить живое демо</button>
       </div>
     </div>
     <div class="demo-side">
-      <p class="kicker">03 · Живое демо</p>
-      <h2 class="title">Не макет. <span class="mark">Работает.</span></h2>
-      <p class="lead">Наведите камеру на QR-код и попробуйте сами — демо-режим открывается без регистрации, а все действия доступны сразу.</p>
+      <span class="pill-num">03 · Живое демо</span>
+      <h2 class="title">Не макет. <span class="mark">Работает сейчас.</span></h2>
+      <p class="lead">Откройте интерактивное приложение прямо здесь или наведите камеру смартфона — демо-режим запускается без регистрации, включая встроенную инструкцию и фильтры.</p>
       <div class="qr-row">
         <figure class="qr"><img src="pitch/qr-site.png" alt="QR-код веб-приложения"><figcaption>Сайт (PWA)<br><small>телефон и ПК</small></figcaption></figure>
         <figure class="qr"><img src="pitch/qr-apk.png" alt="QR-код Android APK"><figcaption>Android APK<br><small>5,2&nbsp;МБ · Android 8+</small></figcaption></figure>
@@ -137,68 +172,74 @@
       <div class="shots">
         <figure><img src="pitch/m-create.png" alt="Мастер создания обращения с размытием фото" loading="lazy"><figcaption>Мастер + размытие</figcaption></figure>
         <figure><img src="pitch/m-stats.png" alt="Статистика, индекс среды и SLA" loading="lazy"><figcaption>Аналитика и SLA</figcaption></figure>
-        <figure><img src="pitch/m-quests.png" alt="Бонусы за находки и урбан-симуляторы" loading="lazy"><figcaption>Бонусы и симуляторы</figcaption></figure>
+        <figure><img src="pitch/m-weather.png" alt="Погода, качество воздуха и предупреждения" loading="lazy"><figcaption>Погода и воздух</figcaption></figure>
       </div>
       <div class="demo-b2g-row">
-        <button class="btn small dark" data-act="open-admin">🏛️ Открыть демо-панель мэрии (B2G) ↗</button>
-        <span class="small-note">очередь модерации, статусы, аналитика, выгрузка CSV</span>
+        <button class="btn small pill-dark" data-act="open-admin">Открыть демо-панель мэрии (B2G) ↗</button>
+        <span class="small-note">модерация, статусы, тепловая карта, CSV</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 5. ЦЕННОСТЬ И B2G-ПАНЕЛЬ -->
-<section class="slide" id="value" data-title="Для кого и B2G" data-notes="У платформы три стороны. Жителю бесплатно и навсегда: быстро, с уведомлениями и результатом. Администрации и ЦУР — готовая веб-панель: очередь модерации, смена статусов, тепловая карта, рейтинг районов, CSV и витрины для Yandex DataLens. Управляющим компаниям — заявки по своим домам с фото «до» и «после». Снизу — реальный скриншот работающей панели.">
+<!-- 5. ЦЕННОСТЬ И B2G-ПАНЕЛЬ (OBSIDIAN) -->
+<section class="slide dark-band" id="value" data-title="Для кого и B2G" data-notes="У платформы три стороны: жителям бесплатно навсегда, администрации и ЦУР — готовая панель приоритетов, SLA и открытых витрин данных, управляющим компаниям — точные заявки по домам с фото «до» и «после».">
   <div class="slide-in">
-    <p class="kicker">04 · Ценность и B2G-кабинет</p>
-    <h2 class="title">Три стороны — одна система</h2>
+    <div class="head-row">
+      <span class="pill-num dark">04 · Ценность и B2G-кабинет</span>
+      <h2 class="title">Три стороны — <span class="grad-txt">одна система</span></h2>
+    </div>
     <div class="grid3">
-      <article class="card persona"><span class="tag lime">Бесплатно навсегда</span><h3>👩 Житель</h3><ul><li>Сообщить за минуту, даже без сети</li><li>Видеть статус и поддержку соседей</li><li>Уведомления о проблемах рядом с домом</li><li>Уровни, квесты и честный контроль ремонта</li></ul></article>
-      <article class="card persona"><span class="tag orange">B2G · подписка</span><h3>🏛️ Администрация и ЦУР</h3><ul><li>Приоритеты по числу подтверждений жителей</li><li>Очередь модерации, дубли, статусы, SLA</li><li>Аналитика районов, CSV и витрины DataLens</li><li>Рост Индекса качества городской среды</li></ul></article>
-      <article class="card persona"><span class="tag blue">B2B · подписка</span><h3>🧰 УК и подрядчики</h3><ul><li>Заявки по своим домам и участкам</li><li>Точные координаты и фото — меньше пустых выездов</li><li>Фото «после» как доказательство работы</li><li>Публичный рейтинг и репутация</li></ul></article>
+      <article class="card glass-card persona"><span class="tag lime">Бесплатно навсегда</span><h3>Житель города</h3><ul><li>Сообщить о дефекте за 60 секунд, даже без сети</li><li>Встроенная инструкция и защита данных (152-ФЗ)</li><li>Уведомления о проблемах рядом с домом («Мой район»)</li><li>Честный контроль ремонта: 3 голоса или фото «после»</li></ul></article>
+      <article class="card glass-card persona"><span class="tag orange">B2G · подписка</span><h3>Администрация и ЦУР</h3><ul><li>Приоритеты по реальному числу поддержек жителей</li><li>Очередь модерации, антидубль, статусы, нормативы SLA</li><li>Аналитика районов, экспорт CSV/JSON и витрины DataLens</li><li>Инструмент роста Индекса качества городской среды</li></ul></article>
+      <article class="card glass-card persona"><span class="tag blue">B2B · подписка</span><h3>УК и подрядчики</h3><ul><li>Точные координаты и фото — меньше пустых выездов</li><li>Фильтрация обращений по своим домам и участкам</li><li>Фото «после» как проверяемое доказательство ремонта</li><li>Публичная статистика соблюдения сроков</li></ul></article>
     </div>
     <div class="b2g-showcase">
       <div class="b2g-shot">
         <img src="pitch/d-admin.png" alt="Веб-панель модератора и аналитики для администрации" loading="lazy">
       </div>
       <div class="b2g-meta">
-        <span class="tag orange">Уже работает · #/admin</span>
+        <span class="tag orange">Работает · #/admin</span>
         <h3>Веб-панель города — готова к пилоту</h3>
-        <p>7 разделов: очередь проверки, реестр обращений, фото «после», жалобы, роли, настройка категорий и ответственных организаций, аналитика и выгрузка CSV.</p>
-        <button class="btn small dark" data-act="open-admin">Открыть живую панель ↗</button>
+        <p>7 разделов: очередь модерации, реестр обращений, проверка фото «после», жалобы, управление ролями, справочник категорий и ведомств, аналитика и выгрузка CSV.</p>
+        <button class="btn small pill-accent" data-act="open-admin">Открыть живую панель ↗</button>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 6. КОНКУРЕНТЫ -->
-<section class="slide" id="compete" data-title="Конкуренты" data-notes="Главный вопрос жюри: зачем вы, если есть «Госуслуги. Решаем вместе»? Мы не конкурируем с ПОС, мы — его народный вход и фильтр шума. В ПОС диалог один на один с ведомством, а у нас проблема публична, соседи поднимают её приоритет, PostGIS отсекает дубли, а ремонт принимают сами жители. Официальное обращение мы готовим в один клик. Паблики — шум без статусов. Региональные порталы вроде «Добродела» заперты в одном регионе.">
+<!-- 6. КОНКУРЕНТЫ (IVORY) -->
+<section class="slide light-band" id="compete" data-title="Сравнение с аналогами" data-notes="Мы не заменяем «Госуслуги. Решаем вместе» (ПОС), а выступаем его общественным входом и фильтром дублей. В ПОС диалог скрыт «один на один», а на нашей карте проблема публична, соседи поднимают приоритет, а текст для официального ответа по 59-ФЗ формируется в один клик.">
   <div class="slide-in">
-    <p class="kicker">05 · Конкуренты</p>
-    <h2 class="title">Мы не заменяем Госуслуги — мы их <span class="mark">народный вход</span></h2>
+    <div class="head-row">
+      <span class="pill-num">05 · Позиционирование</span>
+      <h2 class="title">Не заменяем Госуслуги — работаем как их <span class="mark">народный вход</span></h2>
+    </div>
     <div class="table-wrap">
       <table class="cmp">
-        <thead><tr><th>Возможность</th><th class="us">Карта проблем</th><th>«Решаем вместе» (ПОС)</th><th>Паблики ВК / Telegram</th><th>Региональные порталы</th></tr></thead>
+        <thead><tr><th>Функциональность</th><th class="us">Карта проблем</th><th>«Решаем вместе» (ПОС)</th><th>Паблики ВК / Telegram</th><th>Региональные порталы</th></tr></thead>
         <tbody>
-          <tr><td>Публичная карта всех проблем города</td><td class="us y">✔</td><td class="n">✖</td><td class="n">✖</td><td class="y">✔</td></tr>
-          <tr><td>Поддержка соседей и объективный приоритет</td><td class="us y">✔</td><td class="n">✖</td><td class="p">~ лайки</td><td class="p">~</td></tr>
-          <tr><td>Автопоиск дублей в радиусе 30&nbsp;м</td><td class="us y">✔</td><td class="p">~</td><td class="n">✖</td><td class="p">~</td></tr>
-          <tr><td>Решение подтверждают сами жители</td><td class="us y">✔</td><td class="n">✖</td><td class="n">✖</td><td class="p">~</td></tr>
-          <tr><td>Удержание: уровни, квесты, «Мой район»</td><td class="us y">✔</td><td class="n">✖</td><td class="n">✖</td><td class="p">~</td></tr>
-          <tr><td>Запуск в любом городе РФ за 3 дня</td><td class="us y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="n">✖ 1 регион</td></tr>
-          <tr><td>Официальный ответ по 59-ФЗ</td><td class="us p">→ 1 клик в ПОС</td><td class="y">✔</td><td class="n">✖</td><td class="y">✔</td></tr>
+          <tr><td>Публичная карта всех обращений города</td><td class="us y">Да</td><td class="n">Нет</td><td class="n">Нет</td><td class="y">Да</td></tr>
+          <tr><td>Поддержка соседей и рейтинг срочности</td><td class="us y">Да</td><td class="n">Нет</td><td class="p">Лайки</td><td class="p">Частично</td></tr>
+          <tr><td>Автопоиск дублей PostGIS в радиусе 30&nbsp;м</td><td class="us y">Да</td><td class="p">Частично</td><td class="n">Нет</td><td class="p">Частично</td></tr>
+          <tr><td>Подтверждение ремонта жителями («До/После»)</td><td class="us y">Да</td><td class="n">Нет</td><td class="n">Нет</td><td class="p">Частично</td></tr>
+          <tr><td>Встроенное размытие лиц и номеров (152-ФЗ)</td><td class="us y">Да</td><td class="n">Нет</td><td class="n">Нет</td><td class="n">Нет</td></tr>
+          <tr><td>Запуск в любом городе РФ за 3 дня</td><td class="us y">Да</td><td class="y">Да</td><td class="y">Да</td><td class="n">1 регион</td></tr>
+          <tr><td>Официальный ответ ведомства (59-ФЗ)</td><td class="us p">1 клик → ПОС</td><td class="y">Да</td><td class="n">Нет</td><td class="y">Да</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="foot">~ — частично или зависит от субъекта РФ. Региональные порталы: «Добродел» (МО), «Наш Санкт-Петербург», «Наш город» (Москва) — дорогостоящие заказные системы одного субъекта.</p>
+    <p class="foot">Региональные порталы («Добродел», «Наш город», «Наш Санкт-Петербург») — заказные системы, привязанные к одному субъекту РФ.</p>
   </div>
 </section>
 
-<!-- 7. РЫНОК И МАСШТАБИРОВАНИЕ ПО РФ -->
-<section class="slide" id="market" data-title="Рынок и масштаб по РФ" data-notes="Почему это проект уровня страны, а не одного города? В России 1 117 городов, из них 170 с населением свыше 100 тысяч. Считаем рынок снизу вверх: TAM около 1,05 млрд рублей в год, SAM — 500 млн, цель на 2029 год — 12 городов и 300 УК, 26 млн ARR. Справа — город-конструктор: новый город подключается конфигурацией границ, районов и сезонных категорий без переписывания кода за 3 дня.">
+<!-- 7. РЫНОК И МАСШТАБ (OBSIDIAN) -->
+<section class="slide dark-band" id="market" data-title="Рынок и масштаб по РФ" data-notes="В России 1 117 городов, из них 170 с населением более 100 тысяч. TAM около 1,05 млрд ₽/год, SAM — 0,5 млрд ₽/год, SOM к 2029 году — 12 городов и 300 УК (26 млн ₽ ARR). Новый город подключается конфигурацией границ и категорий за 3 дня.">
   <div class="slide-in">
-    <p class="kicker">06 · Рынок и масштаб на всю Россию</p>
-    <h2 class="title">Считаем снизу вверх. Масштабируем <span class="mark">конфигом</span></h2>
+    <div class="head-row">
+      <span class="pill-num dark">06 · Рынок и масштабирование</span>
+      <h2 class="title">Считаем снизу вверх. Масштабируем <span class="grad-txt">конфигом</span></h2>
+    </div>
     <div class="market-grid">
       <div class="market-left">
         <div class="rings" aria-hidden="true">
@@ -215,38 +256,40 @@
       <div class="city-builder" id="city-builder">
         <div class="cb-head">
           <span class="tag lime">Город-конструктор · 3 дня до запуска</span>
-          <h3>Как платформа адаптируется под любой регион РФ</h3>
+          <h3>Адаптация под любой регион России</h3>
         </div>
         <div class="cb-pills" id="cb-pills" role="tablist" aria-label="Города России"></div>
         <div class="cb-card" id="cb-card"></div>
-        <p class="foot">Город — это JSON/SQL-конфиг: границы PostGIS, районы, категории и ответственные организации. Карта OSM и погода Open-Meteo работают по всей РФ из коробки.</p>
+        <p class="foot">Новый город подключается JSON/SQL-конфигом: границы PostGIS, районы, категории и ответственные организации. Карта OSM и погода Open-Meteo работают по всей РФ.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 8. БИЗНЕС-МОДЕЛЬ И ЭКОНОМИКА -->
-<section class="slide" id="model" data-title="Бизнес-модель" data-notes="Жителю бесплатно навсегда. Платят те, кому мы экономим деньги и репутацию: администрации/ЦУР и УК. Себестоимость облака на город — около 5 тысяч рублей в месяц, валовая маржа выше 90%. Можно переключить сценарии калькулятора — от пилота до федерального масштаба. Выход на рынок без кассового разрыва: бесплатный пилот 60 дней → малые закупки по 44-ФЗ до 600 тысяч рублей → годовой контракт.">
+<!-- 8. БИЗНЕС-МОДЕЛЬ И КАЛЬКУЛЯТОР (IVORY) -->
+<section class="slide light-band" id="model" data-title="Бизнес-модель" data-notes="Жителям сервис бесплатен навсегда. Платит город (B2G) и УК (B2B). Облако на один город обходится около 60 тыс. ₽ в год, валовая маржа превышает 90 %. Интерактивный калькулятор позволяет проверить экономику на разных сценариях.">
   <div class="slide-in">
-    <p class="kicker">07 · Бизнес-модель и юнит-экономика</p>
-    <h2 class="title">Житель — бесплатно. Платит тот, кто <span class="mark-o">экономит</span></h2>
+    <div class="head-row">
+      <span class="pill-num">07 · Бизнес-модель и экономика</span>
+      <h2 class="title">Жителям бесплатно. Платит тот, кто <span class="mark-o">экономит</span></h2>
+    </div>
     <div class="model-grid">
       <div class="model-left">
         <div class="tiers">
           <article class="tier"><h3>Город до 300 тыс.</h3><div class="price">360 тыс. ₽<small>/год</small></div><p>Панель модератора, аналитика, CSV, входит в лимит малых закупок 44-ФЗ</p></article>
-          <article class="tier"><h3>300 тыс. – 1 млн</h3><div class="price">960 тыс. ₽<small>/год</small></div><p>+ SLA, витрины DataLens, интеграция с ЦУР, брендирование</p></article>
+          <article class="tier"><h3>300 тыс. – 1 млн</h3><div class="price">960 тыс. ₽<small>/год</small></div><p>+ контроль SLA, витрины DataLens, интеграция с ЦУР, брендирование</p></article>
           <article class="tier hot"><h3>Миллионник</h3><div class="price">2,4 млн ₽<small>/год</small></div><p>+ выделенный контур в РФ, API, обучение модераторов</p></article>
-          <article class="tier"><h3>УК / подрядчик</h3><div class="price">2&nbsp;900 ₽<small>/мес</small></div><p>Кабинет заявок по своим домам, фото «после», рейтинг</p></article>
+          <article class="tier"><h3>УК / подрядчик</h3><div class="price">2&nbsp;900 ₽<small>/мес</small></div><p>Кабинет заявок по своим домам, фото «после», открытый рейтинг</p></article>
         </div>
         <div class="gtm-box">
-          <h4>🚀 Выход на рынок (Go-To-Market)</h4>
-          <p><b>Жители:</b> старт в кампусе СФУ и 1 районе + QR в подъездах пилотных УК + вирусные репосты «поддержи проблему нашего двора».</p>
-          <p><b>B2G / 44-ФЗ:</b> бесплатный пилот 60 дней → отчёт по решённым проблемам → прямая закупка (до 600 тыс. ₽) или контракт с ЦУР.</p>
+          <h4>Выход на рынок (Go-To-Market)</h4>
+          <p><b>Жители:</b> запуск в кампусе СФУ и одном районе + QR-плакаты в подъездах пилотных УК + репосты в домовые чаты.</p>
+          <p><b>B2G / 44-ФЗ:</b> бесплатный пилот 60 дней → отчёт по динамике решённых проблем → прямая закупка (до 600 тыс. ₽) или контракт с ЦУР.</p>
         </div>
       </div>
       <form class="calc" id="calc" onsubmit="return false">
         <div class="calc-head">
-          <h3>🧮 Калькулятор экономики</h3>
+          <h3>Интерактивный калькулятор экономики</h3>
           <div class="presets" id="presets"></div>
         </div>
         <label>Городов-клиентов <output data-for="cities"></output><input type="range" id="cities" min="1" max="120" value="12"></label>
@@ -259,17 +302,19 @@
           <div><span>Валовая маржа</span><b id="margin">—</b></div>
           <div><span>LTV города (3 г.)</span><b id="ltv">—</b></div>
         </div>
-        <p class="foot">Инфраструктура: ~60 тыс. ₽/год на город (российское облако + S3 фото), ~1 тыс. ₽/год на УК. Допущения интерактивны.</p>
+        <p class="foot">Инфраструктура: ~60 тыс. ₽/год на город (российское облако + S3), ~1 тыс. ₽/год на УК.</p>
       </form>
     </div>
   </div>
 </section>
 
-<!-- 9. ТЕХНОЛОГИИ, СУВЕРЕНИТЕТ И ГОТОВНОСТЬ -->
-<section class="slide" id="traction" data-title="Технологии и готовность" data-notes="Почему это технологический стартап, а не форма обратной связи? Нативный Android на Kotlin и PWA с единым сервером на PostgreSQL + PostGIS и защитой на уровне строк. Более 270 автотестов в CI. Устойчивый картографический стек без Google Maps: векторный MapLibre, пиксельная детекция заглушек OSM, три зеркала и офлайн-снимок. 100% открытый стек — переносится в Yandex Cloud или Selectel без переписывания, соответствует 152-ФЗ и 406-ФЗ.">
+<!-- 9. ТЕХНОЛОГИИ И СУВЕРЕНИТЕТ (OBSIDIAN) -->
+<section class="slide dark-band" id="traction" data-title="Технологии и готовность" data-notes="Нативный Android на Kotlin и веб-PWA на TypeScript работают с единой базой PostgreSQL + PostGIS и защитой на уровне строк (RLS). Свыше 270 автотестов в CI. 100% открытый стек без привязки к Google Maps, полный комплаенс 152-ФЗ, 406-ФЗ и 59-ФЗ.">
   <div class="slide-in">
-    <p class="kicker">08 · Технологии, суверенитет и готовность</p>
-    <h2 class="title">Готовый продукт с&nbsp;нулевым санкционным риском</h2>
+    <div class="head-row">
+      <span class="pill-num dark">08 · Технологии и суверенитет</span>
+      <h2 class="title">Готовый продукт с&nbsp;<span class="grad-txt">нулевым</span> санкционным риском</h2>
+    </div>
     <div class="stats">
       <div class="stat lime"><b class="count" data-to="270" data-suffix="+">270+</b><span>автотестов: pgTAP, Vitest, Playwright, JUnit, Robolectric</span></div>
       <div class="stat"><b class="count" data-to="14.5" data-dec="1" data-suffix=" тыс.">14,5 тыс.</b><span>строк кода: Kotlin, TypeScript, SQL/PostGIS</span></div>
@@ -277,21 +322,21 @@
       <div class="stat"><b>TRL 6–7</b><span>работающий MVP, 2 клиента, единая БД и модерация</span></div>
     </div>
     <div class="grid2">
-      <article class="card">
-        <h3>⚙️ Инженерная глубина и импортозамещение</h3>
+      <article class="card glass-card">
+        <h3>Инженерная глубина и импортозамещение</h3>
         <ul class="ticks">
-          <li><b>Отказоустойчивая карта без Google:</b> векторный MapLibre GL → пиксельная проверка блокировок OSM → 3 зеркала → офлайн-карта</li>
-          <li><b>Умный ввод и приватность:</b> EXIF-геометка, встроенное размытие лиц и номеров на Canvas (Ф-18), голос, автоподсказка категории, PostGIS-антидубль (30&nbsp;м)</li>
-          <li><b>Настоящий офлайн:</b> черновики в Room (Android) и IndexedDB (PWA) с автоотправкой</li>
-          <li><b>BI из коробки:</b> представления <code>analytics_*</code> для <b>Yandex DataLens</b>, экспорт CSV</li>
+          <li><b>Отказоустойчивая карта без Google:</b> векторный MapLibre GL → детекция заглушек OSM → 3 зеркала → офлайн-снимок</li>
+          <li><b>Умный ввод и приватность:</b> EXIF-геометка, кисть размытия лиц и номеров на Canvas (152-ФЗ), голос, PostGIS-антидубль (30&nbsp;м)</li>
+          <li><b>Настоящий офлайн:</b> черновики в Room (Android) и IndexedDB (PWA) с автоотправкой при появлении сети</li>
+          <li><b>BI-интеграция:</b> представления <code>analytics_*</code> для <b>Power BI</b>, <b>Loginom</b> и <b>Yandex DataLens</b>, экспорт CSV/JSON</li>
         </ul>
       </article>
-      <article class="card">
-        <h3>⚖️ Закон, безопасность и РИД</h3>
+      <article class="card glass-card">
+        <h3>Право, безопасность и РИД</h3>
         <ul class="ticks">
-          <li><b>152-ФЗ и ст. 152.1 ГК РФ:</b> отдельное согласие, автоудаление EXIF, кисть размытия лиц/номеров, удаление аккаунта, локализация в облаке РФ</li>
-          <li><b>406-ФЗ:</b> вход через <b>Яндекс ID</b> и <b>VK ID</b>, защита на уровне строк (RLS) в PostgreSQL</li>
-          <li><b>59-ФЗ:</b> прозрачное разделение общественной карты и официального обращения в ПОС</li>
+          <li><b>152-ФЗ и ст. 152.1 ГК РФ:</b> отдельное согласие, автоудаление EXIF, размытие лиц/номеров, удаление аккаунта, локализация в облаке РФ</li>
+          <li><b>406-ФЗ:</b> авторизация через <b>Яндекс ID</b> и <b>VK ID</b>, политика доступа RLS в PostgreSQL</li>
+          <li><b>59-ФЗ:</b> чёткое разграничение общественной карты и официального обращения в ПОС</li>
           <li><b>Защита РИД:</b> открытый переносимый стек → регистрация ЭВМ в <b>Роспатенте</b> и <b>Реестр ПО Минцифры</b></li>
         </ul>
       </article>
@@ -300,33 +345,37 @@
   </div>
 </section>
 
-<!-- 10. ВЛИЯНИЕ -->
-<section class="slide" id="impact" data-title="Влияние на страну" data-notes="Федеральная повестка. Проект напрямую работает на два национальных проекта — «Инфраструктура для жизни» и «Экономика данных», помогает регионам расти в Индексе качества городской среды Минстроя РФ (где вовлечённость граждан — отдельный индикатор) и соответствует ЦУР ООН 11. Всё измеряется открытыми метриками в самой системе.">
+<!-- 10. ВЛИЯНИЕ (IVORY) -->
+<section class="slide light-band" id="impact" data-title="Влияние на город" data-notes="Проект напрямую работает на два национальных проекта («Инфраструктура для жизни» и «Экономика данных»), помогает регионам улучшать Индекс качества городской среды Минстроя и измеряет эффект открытыми метриками в реальном времени.">
   <div class="slide-in">
-    <p class="kicker">09 · Влияние и повестка страны</p>
-    <h2 class="title">Работаем на&nbsp;KPI городов и&nbsp;нацпроекты РФ</h2>
+    <div class="head-row">
+      <span class="pill-num">09 · Влияние и KPI</span>
+      <h2 class="title">Работаем на&nbsp;KPI городов и&nbsp;нацпроекты РФ</h2>
+    </div>
     <div class="grid4">
-      <article class="card tilt2"><div class="emoji">🏗️</div><h3>Нацпроект «Инфраструктура для жизни»</h3><p>Комфортная городская среда и качество дорог с прямым участием жителей в контроле.</p></article>
-      <article class="card tilt1"><div class="emoji">💾</div><h3>Нацпроект «Экономика данных»</h3><p>Структурированные геоданные о городской инфраструктуре вместо разрозненных постов.</p></article>
-      <article class="card tilt3"><div class="emoji">📊</div><h3>Индекс качества городской среды</h3><p>Инструмент для глав городов: вовлечение граждан и скорость решения проблем напрямую влияют на рейтинг Минстроя.</p></article>
-      <article class="card tilt4"><div class="emoji">🌍</div><h3>ЦУР ООН № 11</h3><p>Устойчивые города и населённые пункты: открытое соучастие жителей в управлении средой.</p></article>
+      <article class="card"><span class="card-idx">01</span><h3>Нацпроект «Инфраструктура для жизни»</h3><p>Комфортная городская среда и качество дорог с прямым участием жителей в контроле работ.</p></article>
+      <article class="card"><span class="card-idx">02</span><h3>Нацпроект «Экономика данных»</h3><p>Структурированные геоданные и витрины бизнес-аналитики вместо разрозненных сообщений.</p></article>
+      <article class="card"><span class="card-idx">03</span><h3>Индекс качества городской среды</h3><p>Скорость реакции и вовлечённость граждан напрямую влияют на рейтинг Минстроя РФ.</p></article>
+      <article class="card ink"><span class="card-idx">04</span><h3>ЦУР ООН № 11</h3><p>Устойчивые города: открытое и проверяемое соучастие жителей в развитии городской среды.</p></article>
     </div>
     <div class="metrics-row">
-      <div><b>⏱️ Медиана до решения</b><span>автоматически считается в системе по дням</span></div>
-      <div><b>✅ Доля решённых</b><span>публичный рейтинг районов и категорий</span></div>
-      <div><b>🙋 Вовлечённость</b><span>поддержки и подтверждения на 1&nbsp;000 жителей</span></div>
+      <div><b>Медиана до решения</b><span>автоматически считается в системе по дням и категориям</span></div>
+      <div><b>Доля решённых</b><span>публичный рейтинг районов Красноярска и исполнителей</span></div>
+      <div><b>Вовлечённость</b><span>поддержки и подтверждения ремонта на 1&nbsp;000 жителей</span></div>
     </div>
   </div>
 </section>
 
-<!-- 11. ДОРОЖНАЯ КАРТА -->
-<section class="slide" id="roadmap" data-title="Дорожная карта" data-notes="План развития. MVP готов. В первом квартале 2027 — пилот в кампусе СФУ и Октябрьском районе Красноярска, набираем 1 000 жителей и проверяем метрики. Во втором — перенос в российское облако, RuStore, свидетельство Роспатента и подача в Реестр отечественного ПО. Во втором полугодии — первый контракт с администрацией/ЦУР и кабинет УК. 2028 — 5 городов Сибири. 2029 — 12 городов и 26 млн ARR.">
+<!-- 11. ДОРОЖНАЯ КАРТА (OBSIDIAN) -->
+<section class="slide dark-band" id="roadmap" data-title="Дорожная карта" data-notes="MVP готов. I кв. 2027 — пилот в кампусе СФУ и одном районе Красноярска. II кв. — российское облако, RuStore, Роспатент и Реестр ПО. III–IV кв. — первые контракты с мэрией/ЦУР и кабинет УК. 2028–2029 — масштабирование на 12 городов.">
   <div class="slide-in">
-    <p class="kicker">10 · Дорожная карта</p>
-    <h2 class="title">От кампуса СФУ — к&nbsp;федеральной сети городов</h2>
+    <div class="head-row">
+      <span class="pill-num dark">10 · Дорожная карта</span>
+      <h2 class="title">От кампуса СФУ — к&nbsp;<span class="grad-txt">федеральной сети</span> городов</h2>
+    </div>
     <ol class="road">
-      <li class="done"><span class="when">2026 · IV кв.</span><h3>MVP готов</h3><p>Android, PWA, PostGIS, модерация, 270+ автотестов</p></li>
-      <li class="now"><span class="when">2027 · I кв.</span><h3>Пилот</h3><p>Кампус СФУ + 1 район Красноярска, первые 1&nbsp;000 жителей, замер CAC и SLA</p></li>
+      <li class="done"><span class="when">2026 · IV кв.</span><h3>MVP готов</h3><p>Android, PWA, PostGIS, модерация, аналитика, 270+ автотестов</p></li>
+      <li class="now"><span class="when">2027 · I кв.</span><h3>Пилот</h3><p>Кампус СФУ + 1 район Красноярска, первые 1&nbsp;000 жителей, замер SLA</p></li>
       <li><span class="when">2027 · II кв.</span><h3>B2G-готовность</h3><p>Облако РФ (152-ФЗ), RuStore + Push, Роспатент и Реестр ПО</p></li>
       <li><span class="when">2027 · III–IV кв.</span><h3>Первая выручка</h3><p>Контракт с мэрией / ЦУР края, запуск платного кабинета УК</p></li>
       <li><span class="when">2028</span><h3>Сибирь · 5 городов</h3><p>Новосибирск, Омск, Иркутск, Томск, Абакан + 120 УК</p></li>
@@ -335,71 +384,75 @@
   </div>
 </section>
 
-<!-- 12. КОМАНДА -->
-<section class="slide" id="team" data-title="Команда" data-notes="Нас трое, Сибирский федеральный университет, Институт управления бизнес-процессами. Каждый отвечает за свой контур: аналитика и продукт, дизайн, полный стек разработки. Мы уже довели продукт от ТЗ до подписанного APK, сайта и серверной БД своими силами. Ищем ментора и GR-специалиста с опытом работы с муниципалитетами.">
+<!-- 12. КОМАНДА (IVORY) -->
+<section class="slide light-band" id="team" data-title="Команда СФУ" data-notes="Команда группы УБ23-01Б Института управления бизнес-процессами СФУ: Д. Д. Кутненко (ТЗ, дорожный модуль, аналитика), Т. А. Гончаров (UX/UI-дизайн, модули КГП, ФКГС и экологии), Е. В. Эбель (разработка PWA/Android/PostGIS, Loginom, Power BI, жилой фонд).">
   <div class="slide-in">
-    <p class="kicker">11 · Команда · СФУ</p>
-    <h2 class="title">Сделали сами. От&nbsp;ТЗ до&nbsp;APK</h2>
-    <div class="grid3 team">
-      <article class="card member"><div class="ava" style="background:var(--primary);color:#fff">ДК</div><h3>Д. Д. Кутненко</h3><p class="role">Продукт и аналитика</p><p>ТЗ, пользовательские исследования, экономика и работа с заказчиками</p></article>
-      <article class="card member"><div class="ava" style="background:var(--accent);color:#fff">ТГ</div><h3>Т. А. Гончаров</h3><p class="role">UX/UI-дизайн</p><p>Пользовательские сценарии, дизайн-система «Тёплый Енисей», прототип</p></article>
-      <article class="card member"><div class="ava" style="background:var(--blue);color:#fff">ЕЭ</div><h3>Е. В. Эбель</h3><p class="role">Full-stack и Android</p><p>Kotlin/Compose, TypeScript PWA, PostgreSQL + PostGIS, CI/CD и автотесты</p></article>
+    <div class="head-row">
+      <span class="pill-num">11 · Команда · ИУБП СФУ</span>
+      <h2 class="title">Сделали сами. От&nbsp;ТЗ до&nbsp;<span class="mark">живого сервиса</span></h2>
     </div>
-    <p class="lead center">Сибирский федеральный университет, ИУБП. Ищем в усиление: <b>GR / B2G-менеджера</b> с опытом внедрений в муниципалитетах.</p>
+    <div class="grid3 team">
+      <article class="card member"><div class="ava a1">ДК</div><h3>Д. Д. Кутненко</h3><p class="role">Продукт и аналитика</p><p>Техническое задание, пользовательские исследования, модуль дорожной инфраструктуры и сводный анализ</p></article>
+      <article class="card member"><div class="ava a2">ТГ</div><h3>Т. А. Гончаров</h3><p class="role">UX/UI и визуализация</p><p>Пользовательские сценарии, дизайн-система, дашборды обращений КГП, ФКГС и экологии</p></article>
+      <article class="card member"><div class="ava a3">ЕЭ</div><h3>Е. В. Эбель</h3><p class="role">Full-stack и BI-инженер</p><p>Kotlin/Compose, TypeScript PWA, PostgreSQL + PostGIS, ETL-пайплайн Loginom и модель Power BI</p></article>
+    </div>
+    <p class="lead center">Сибирский федеральный университет, Институт управления бизнес-процессами, гр. УБ23-01Б · ДПО «Бизнес-аналитика для цифрового моделирования управленческих решений».</p>
   </div>
 </section>
 
-<!-- 13. ЗАПРОС -->
-<section class="slide ask" id="ask" data-title="Запрос" data-notes="Наш запрос. Первое — грант «Студенческий стартап» на 1 миллион рублей: расписан по статьям — B2G-кабинет и кабинет УК, пилот на 1 000 жителей, перенос в российское облако, Роспатент и Реестр ПО. Второе — административный пилот на 60 дней в Красноярске или ЦУР края. Третье — ментор по B2G. Спасибо! Наведите камеру и отметьте первую проблему прямо сейчас.">
+<!-- 13. ЗАПРОС И СТАРТ (OBSIDIAN) -->
+<section class="slide ask dark-band" id="ask" data-title="Запрос и старт" data-notes="Наш план развития и ресурсы: грант 1 млн ₽ на пилот и перенос в российское облако, 60-дневный пилот с администрацией Красноярска или ЦУР края и ментор по B2G. Спасибо за внимание — готовы ответить на вопросы комиссии.">
   <div class="slide-in ask-grid">
     <div>
-      <p class="kicker">12 · Запрос</p>
-      <h2 class="title">Что нам нужно для&nbsp;взлёта</h2>
+      <span class="pill-num dark">12 · Развитие и пилот</span>
+      <h2 class="title">Что нужно для&nbsp;<span class="grad-txt">запуска в городе</span></h2>
       <ol class="asks">
         <li><b>1 млн ₽</b><span>грант «Студенческий стартап» (Фонд содействия инновациям)</span></li>
         <li><b>Пилот 60 дн</b><span>с администрацией Красноярска или ЦУР Красноярского края</span></li>
-        <li><b>Ментор B2G</b><span>с опытом пилотов, 44-ФЗ и работы с региональными властями</span></li>
+        <li><b>Ментор B2G</b><span>с опытом муниципальных пилотов и закупок по 44-ФЗ</span></li>
       </ol>
-      <h3 class="sub">Смета гранта (1&nbsp;000&nbsp;000&nbsp;₽)</h3>
+      <h3 class="sub">Структура сметы (1&nbsp;000&nbsp;000&nbsp;₽)</h3>
       <div class="funds" id="funds"></div>
     </div>
     <div class="final">
-      <div class="final-card">
-        <p class="mega small">Сообщите о проблеме <span class="mark">прямо сейчас</span></p>
+      <div class="final-card" data-tilt>
+        <p class="mega small">Протестируйте карту <span class="grad-txt">прямо сейчас</span></p>
         <img src="pitch/qr-site.png" alt="QR-код приложения" class="qr-big">
         <p class="url">karta-problem.github.io</p>
-        <p class="thanks">Спасибо! Готовы к вопросам 🙌</p>
+        <p class="thanks">Спасибо за внимание · Готовы к вопросам</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 14. РЕЗЕРВ: ВОПРОСЫ ЖЮРИ -->
-<section class="slide" id="faq" data-title="Вопросы жюри" data-notes="Резервный слайд для сессии Q&A. Нажмите G в любой момент, чтобы мгновенно вернуться к нужному слайду.">
+<!-- 14. ВОПРОСЫ ЖЮРИ (IVORY ACCORDION) -->
+<section class="slide light-band" id="faq" data-title="Вопросы комиссии" data-notes="Резервный слайд для сессии вопросов и ответов. Нажмите G, чтобы быстро перейти к любому слайду.">
   <div class="slide-in">
-    <p class="kicker">Резерв · Q&amp;A</p>
-    <h2 class="title">Ответы на острые вопросы жюри</h2>
+    <div class="head-row">
+      <span class="pill-num">Резерв · Q&amp;A</span>
+      <h2 class="title">Ответы на ключевые вопросы комиссии</h2>
+    </div>
     <div class="faq">
-      <details><summary>Зачем вы нужны, если есть «Госуслуги. Решаем вместе»?</summary><p>ПОС — официальный канал «один на один» с ведомством. Мы делаем проблему публичной, собираем поддержку соседей, отсекаем дубли в 30&nbsp;м и даём жителям подтвердить решение. Официальное обращение не подменяем — готовим его текст в один клик.</p></details>
-      <details><summary>Кто платит, если жителю бесплатно?</summary><p>Администрации и ЦУР — за панель приоритетов, SLA и аналитику; управляющие компании и подрядчики — за кабинет заявок по своим объектам. Грант закрывает стадию пилота и юридической готовности.</p></details>
-      <details><summary>Как продавать государству по 44-ФЗ с длинным циклом сделки?</summary><p>Два шага: бесплатный пилот 60 дней в 1 районе → отчёт с динамикой решённых проблем → первый договор до 600&nbsp;тыс.&nbsp;₽ (малые закупки по п. 4 ч. 1 ст. 93 44-ФЗ, без сложного тендера), параллельно — быстрые B2B-подписки с УК.</p></details>
-      <details><summary>Почему люди будут пользоваться, а не забудут через неделю?</summary><p>Видимый результат (статусы и пуш «Решено»), «Мой район» с оповещениями о проблемах у дома, полезная погода/воздух и игровой слой: уровни, квесты дня, стрик. Создание обращения — 60 секунд.</p></details>
-      <details><summary>Как вы боретесь с фейками, спамом и токсичностью?</summary><p>Предмодерация, лимит 5 обращений в час на уровне БД, жалобы на публикации, блокировки. Решение подтверждают 3 разных жителя или модератор по фото «после». Правила запрещают лица и номера авто.</p></details>
-      <details><summary>Что с 152-ФЗ, серверами и импортозамещением?</summary><p>Отдельное согласие на ПДн, EXIF удаляется на устройстве, есть удаление аккаунта. Вход через Яндекс ID и VK ID (406-ФЗ). Открытый стек PostgreSQL + PostGIS + S3 переносится в Yandex Cloud / Selectel без переписывания кода.</p></details>
-      <details><summary>Как масштабироваться на другие города России?</summary><p>Город — это конфигурация: границы PostGIS, районы, категории и ответственные организации. Карта (OSM/MapLibre) и погода работают по всей стране. Подключение нового города — около 3 дней.</p></details>
-      <details><summary>Что, если администрация не захочет подключаться?</summary><p>Публичность, рейтинг районов и готовый генератор официальных обращений в ПОС дают ценность жителю даже без контракта с мэрией. Параллельно мы монетизируем УК и подрядчиков.</p></details>
-      <details><summary>Чем проект защищён от копирования (РИД)?</summary><p>Регистрация программы для ЭВМ в Роспатенте и внесение в Реестр отечественного ПО (даёт преференции в госзакупках), плюс локальный сетевой эффект — чем больше соседей на карте, тем выше барьер входа.</p></details>
-      <details><summary>Почему именно ваша команда сможет это реализовать?</summary><p>Мы уже сделали то, что обычно только обещают на защите: две платформы, сервер на PostGIS, панель модератора и 270+ автотестов. Мы живём в Красноярске и сами решаем эту проблему каждый день.</p></details>
+      <details><summary>Зачем нужен сервис, если есть «Госуслуги. Решаем вместе»?</summary><p>ПОС — закрытый канал «один на один» с ведомством. Мы делаем проблему публичной, собираем поддержку соседей, отсекаем дубли в радиусе 30&nbsp;м и подтверждаем ремонт жителями. Официальное обращение не подменяем — готовим его текст в один клик.</p></details>
+      <details><summary>Кто платит, если для жителей сервис бесплатен?</summary><p>Администрации и ЦУР — за панель приоритетов, SLA и аналитику; управляющие компании и подрядчики — за кабинет заявок по своим домам с фотоотчётами.</p></details>
+      <details><summary>Как выходить на государственные закупки по 44-ФЗ?</summary><p>Бесплатный пилот 60 дней в одном районе → подтверждённый отчёт по динамике решённых проблем → первый контракт до 600&nbsp;тыс.&nbsp;₽ (малые закупки по п. 4 ч. 1 ст. 93 44-ФЗ), параллельно — B2B-подписки УК.</p></details>
+      <details><summary>Почему жители будут возвращаться в приложение?</summary><p>Прозрачные статусы и push-уведомления, подписка «Мой район» на проблемы рядом с домом, живая погода и воздух (НМУ), быстрое оформление дефекта за 60 секунд.</p></details>
+      <details><summary>Как устроена защита от фейков, спама и дублей?</summary><p>Предмодерация, ограничение 5 обращений в час на уровне БД, пространственный антидубль PostGIS (30&nbsp;м), жалобы на публикации. Статус «Решено» подтверждают 3 жителя или модератор по фото «после».</p></details>
+      <details><summary>Как соблюдаются 152-ФЗ, 406-ФЗ и импортозамещение?</summary><p>Отдельное согласие на ПДн, автоочистка EXIF, встроенное размытие лиц и номеров, удаление аккаунта. Вход через Яндекс ID и VK ID (406-ФЗ). Открытый стек PostgreSQL + PostGIS + MapLibre переносится в Yandex Cloud / Selectel без переписывания.</p></details>
+      <details><summary>Как масштабироваться на другие города России?</summary><p>Город описывается конфигурацией: границы PostGIS, районы, категории и ведомства. Карта OSM/MapLibre и метеоданные Open-Meteo работают по всей РФ. Подключение нового города — около 3 дней.</p></details>
+      <details><summary>Что делать при срочных авариях (прорыв трубы, открытый люк)?</summary><p>В карточке обращения, инструкции и быстром поиске вынесена кнопка «Службы города» с прямым набором 005, 112 и ЕДДС Красноярска.</p></details>
     </div>
   </div>
 </section>
 
 </main>
 
-<footer class="footer">
-  <p>«Карта городских проблем» · Красноярск, 2026 · СФУ</p>
-  <p class="small">Приложение не является официальным каналом обращений граждан (59-ФЗ) и готовит текст обращения для платформы «Госуслуги. Решаем вместе». Карта © участники OpenStreetMap.</p>
-  <p class="small"><a href="./">Открыть приложение</a> · <a href="https://github.com/karta-problem/karta-problem.github.io" target="_blank" rel="noopener">Исходный код</a> · <a href="https://github.com/karta-problem/karta-problem.github.io/releases/latest/download/kgp.apk">Скачать APK</a></p>
+<footer class="footer dark-band">
+  <div class="footer-in">
+    <p class="footer-brand">«Карта городских проблем» · Красноярск · ИУБП СФУ, 2026</p>
+    <p class="small">Сервис не подменяет официальный канал обращений граждан (59-ФЗ) и готовит структурированный текст для платформы «Госуслуги. Решаем вместе». Карта © участники OpenStreetMap.</p>
+    <p class="small footer-links"><a href="./">Открыть приложение</a> · <a href="./#/guide">Инструкция</a> · <a href="https://github.com/karta-problem/karta-problem.github.io" target="_blank" rel="noopener">Исходный код</a> · <a href="https://github.com/karta-problem/karta-problem.github.io/releases/latest/download/kgp.apk">Скачать APK</a></p>
+  </div>
 </footer>
 
 <!-- Режим презентации -->
@@ -409,8 +462,8 @@
     <button id="pres-count" data-act="grid" title="Все слайды (G)">1 / 14</button>
     <button id="pres-timer" title="Таймер выступления: клик — старт/пауза (T), двойной клик — сброс">5:00</button>
     <button id="pres-mode" data-act="tmode" title="Переключить лимит 3 / 5 минут (M)">5м</button>
-    <button data-act="notes" title="Заметки докладчика (N)">📝</button>
-    <button data-act="fullscreen" title="Во весь экран (F)">⛶</button>
+    <button data-act="notes" title="Заметки докладчика (N)">Заметки</button>
+    <button data-act="fullscreen" title="Во весь экран (F)">Экран</button>
     <button data-act="prev" title="Назад (←)">←</button>
     <button data-act="next" title="Вперёд (→)">→</button>
     <button data-act="exit" title="Выйти (Esc)">✕</button>

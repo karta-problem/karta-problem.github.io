@@ -31,6 +31,10 @@ test("pitch site: images, city builder, calculator, live demo, presenter mode", 
   const overflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflowDesktop).toBeLessThanOrEqual(2);
 
+  // Interactive citizen guide stepper on #solution
+  await page.click('.gw-tab[data-gstep="1"]');
+  await expect(page.locator("#gw-stage h3")).toContainText("Точка на карте");
+
   // Interactive city builder switches cities across Russia
   await expect(page.locator("#cb-card h4")).toHaveText("Красноярск");
   await page.click('#cb-pills button[data-city="kazan"]');

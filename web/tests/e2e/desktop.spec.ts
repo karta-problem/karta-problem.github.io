@@ -10,9 +10,13 @@ test("desktop layout repeats the prototype", async ({ page }) => {
   await page.reload();
   await page.evaluate(() => (window as any).KGP.closeOverlay());
   const rail = await page.locator("#rail .nav-item").allInnerTexts();
-  expect(rail).toHaveLength(4);
-  expect(rail.join(" ")).toContain("Бонусы");
+  expect(rail).toHaveLength(5);
+  expect(rail.join(" ")).toContain("Аналитика");
+  expect(rail.join(" ")).toContain("Помощь");
   expect(rail[0]).toContain("Обращения");
+  // Desktop map HUD has no duplicate filter row (filters live in the side panel)
+  await expect(page.locator("#hud .filter-row")).toBeHidden();
+  await expect(page.locator("#hud [data-act=centercity]")).toBeVisible();
   expect(await page.locator("#panel .c-item").count()).toBeGreaterThan(5);
   const panel = await page.locator("#panel").boundingBox();
   expect(Math.round(panel?.width ?? 0)).toBe(420);

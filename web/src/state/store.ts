@@ -21,7 +21,8 @@ export type View =
   | "appeal"
   | "privacy"
   | "admin"
-  | "quests";
+  | "quests"
+  | "guide";
 
 /** Action to continue after sign-in (the prototype's S.pending). Survives the OAuth redirect. */
 export type Pending = { go: View } | { act: string; id: string } | null;
@@ -91,3 +92,15 @@ export function upsertComplaint(c: Complaint): void {
 }
 
 export const isDesktop = (): boolean => matchMedia("(min-width: 900px)").matches;
+
+/** Number of non-default filters currently active (used for quick reset pills). */
+export function activeFilterCount(): number {
+  let n = 0;
+  if (S.filter.status !== "open") n++;
+  if (S.filter.mine) n++;
+  n += S.filter.cats.size;
+  if (S.filter.district) n++;
+  if (S.filter.period !== "all") n++;
+  if (S.search.trim()) n++;
+  return n;
+}

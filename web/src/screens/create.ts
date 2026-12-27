@@ -64,21 +64,22 @@ export function viewCreate(): string {
   let body = "";
   let nextLabel = "Далее";
   if (d.step === 0) {
-    body = `<h2 class="step-title">Сфотографируйте проблему</h2><p class="step-sub">До трёх фото. Если в кадр попали лица или номера авто — скройте их прямо здесь кнопкой «Размыть» (+20 Б за приватность).</p>
+    body = `<h2 class="step-title">Сфотографируйте проблему</h2><p class="step-sub">До трёх фото. Если в кадре видны лица прохожих или номера авто — скройте их прямо здесь кнопкой «Размыть» (152-ФЗ).</p>
       <div class="photo-grid">
         ${d.photoUrls.map((p, i) => `<div class="photo-slot"><img src="${esc(p)}" alt="Фото ${i + 1}"><button class="rm" data-rmphoto="${i}" aria-label="Удалить фото ${i + 1}">${ico("close")}</button><button class="blur-btn" data-blurphoto="${i}" aria-label="Размыть лица и номера на фото ${i + 1}">${ico("blur_on")}Размыть</button></div>`).join("")}
         ${d.photos.length < 3 ? `<label class="photo-slot add" for="photo-camera">${ico("photo_camera")}<span>Снять фото</span></label><label class="photo-slot add" for="photo-input">${ico("photo_library")}<span>Из галереи</span></label>` : ""}
       </div>
-      ${d.blurredPrivacy ? `<span class="geo-tag">${ico("verified", "fill")}Лица и номера скрыты — начислен бонус за приватность</span>` : ""}
+      <div class="create-tip">${ico("info")}<span>Снимайте общий план и сам дефект — так службе проще найти точное место и быстрее устранить проблему.</span></div>
+      ${d.blurredPrivacy ? `<span class="geo-tag">${ico("verified", "fill")}Лица и номера скрыты — учтено требование 152-ФЗ</span>` : ""}
       ${d.fromExif ? `<span class="geo-tag">${ico("location_on", "fill")}Место определено по геометке фото — проверьте на следующем шаге</span>` : ""}
       <input id="photo-camera" type="file" accept="image/*" capture="environment" hidden>
       <input id="photo-input" type="file" accept="image/*" multiple hidden>
       <div class="pad" style="margin-top:12px"><button class="btn text" data-act="demophoto" ${d.photos.length >= 3 ? "disabled" : ""}>${ico("image")}Нет фото под рукой — добавить демо-иллюстрацию</button></div>`;
   } else if (d.step === 1) {
-    body = `<h2 class="step-title">Отметьте место</h2><p class="step-sub">Передвиньте карту так, чтобы метка указывала на проблему.${d.fromExif ? " Метка уже стоит там, где сделано фото." : ""}</p>
+    body = `<h2 class="step-title">Отметьте место</h2><p class="step-sub">Передвиньте карту так, чтобы красная метка указывала на проблему.${d.fromExif ? " Метка уже стоит по GPS-координатам фото." : ""}</p>
       <div class="place-map"><div id="placemap" style="position:absolute;inset:0"></div><div class="place-pin">${ico("location_on", "fill")}</div></div>
       <div class="addr-box">${ico("place")}<div class="grow"><b id="addr-line">${esc(d.address || "Определяем адрес…")}</b><div class="small muted" id="addr-sub">${d.lat != null && d.lng != null ? `${esc(d.district || "")}${d.district ? " · " : ""}${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : ""}</div></div></div>
-      <div class="pad" style="margin-top:8px"><button class="btn text" data-act="geolocate">${ico("my_location")}Определить моё местоположение</button></div>
+      <div class="pad row wrap" style="margin-top:8px"><button class="btn tonal" data-act="geolocate">${ico("my_location")}Определить моё местоположение</button></div>
       <p class="pad hint" id="geo-hint" aria-live="polite"></p>`;
   } else if (d.step === 2) {
     body = `<h2 class="step-title">Выберите категорию</h2><p class="step-sub">От категории зависит, какой организации будет адресовано обращение.</p>

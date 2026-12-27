@@ -99,14 +99,18 @@ export function viewDetail(): string {
       ${ico("apartment")}<span class="small">Ответственная организация (ориентировочно): ${esc(k.org)}</span>
     </div>
     <div class="minimap" id="minimap" style="margin-top:14px" role="img" aria-label="Место на карте"></div>
+    <div class="map-tools pad">
+      <a class="chip" href="https://yandex.ru/maps/?pt=${c.lng.toFixed(6)},${c.lat.toFixed(6)}&amp;z=17&amp;l=map" target="_blank" rel="noopener">${ico("open_in_new")}Яндекс Карты</a>
+      <button class="chip" data-act="copycoords" data-id="${esc(c.id)}">${ico("content_copy")}Скопировать координаты</button>
+      <button class="chip" data-act="poster" data-id="${esc(c.id)}">${ico("download")}Плакат для чата</button>
+      <button class="chip" data-act="services">${ico("call")}Службы 005</button>
+    </div>
     <div class="actions">
-      <button class="btn ${c.supportedByMe ? "on" : "tonal"}" data-act="support" data-id="${esc(c.id)}" ${c.mine || !open ? "disabled" : ""}>${ico("thumb_up", c.supportedByMe ? "fill" : "")}${c.supportedByMe ? "Поддержано" : "Я тоже видел"}</button>
-      <button class="btn outline" data-act="toappeal" data-id="${esc(c.id)}">${ico("description")}Обращение</button>
-      ${canConfirm ? `<button class="btn outline" data-act="confirm" data-id="${esc(c.id)}">${ico("task_alt")}Решено</button><button class="btn outline" data-act="notfixed" data-id="${esc(c.id)}" ${c.status !== "resolved_wait" ? "disabled" : ""}>${ico("replay")}Не решено</button>` : ""}
+      <button class="btn ${c.supportedByMe ? "on" : "primary"}" data-act="support" data-id="${esc(c.id)}" ${c.mine || !open ? "disabled" : ""}>${ico("thumb_up", c.supportedByMe ? "fill" : "")}${c.supportedByMe ? "Поддержано" : "Я тоже видел"}</button>
+      <button class="btn tonal" data-act="toappeal" data-id="${esc(c.id)}">${ico("description")}Обращение 59-ФЗ</button>
+      ${canConfirm ? `<button class="btn outline ${c.status === "resolved_wait" ? "" : "full"}" data-act="confirm" data-id="${esc(c.id)}">${ico("task_alt")}Подтвердить решение</button>${c.status === "resolved_wait" ? `<button class="btn outline" data-act="notfixed" data-id="${esc(c.id)}">${ico("replay")}Не решено</button>` : ""}` : ""}
       ${c.confirmedByMe && c.status !== "resolved" ? `<p class="full small muted" style="margin:0">Вы подтвердили, что проблема решена. Подтверждений: ${c.confirms} из ${CONFIRM_NEED}.</p>` : ""}
-      ${c.mine && ["published", "sent", "work"].includes(c.status) ? `<label class="btn outline full" for="after-input">${ico("add_photo_alternate")}Добавить фото «после» (+45 Б)</label><input id="after-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden>` : ""}
-      <button class="btn outline" data-act="poster" data-id="${esc(c.id)}">${ico("download")}Плакат для чата</button>
-      <button class="btn outline" data-act="services">${ico("call")}Службы города</button>
+      ${c.mine && ["published", "sent", "work"].includes(c.status) ? `<label class="btn outline full" for="after-input">${ico("add_photo_alternate")}Добавить фото «после» ремонта</label><input id="after-input" type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden>` : ""}
     </div>
     <div class="support-box"><b class="num">${c.supports}</b><span class="small">${plural(c.supports, "житель поддержал", "жителя поддержали", "жителей поддержали")} это обращение${c.status === "resolved_wait" ? `<br>Подтверждений решения: ${c.confirms} из ${CONFIRM_NEED}` : ""}</span></div>
     ${after.length && !photos.some((p) => p.kind === "after") ? `<p class="pad small muted">Автор приложил фото «после» — оно появится после проверки модератором.</p>` : ""}
@@ -124,7 +128,12 @@ export function viewAppeal(): string {
   const u = user();
   return `<div class="screen no-nav">
     ${topbar("Официальное обращение")}
-    <p class="step-sub">Приложение не отправляет обращения в органы власти. Скопируйте текст и подайте его через платформу «Госуслуги. Решаем вместе» — там ответ обязателен в течение 30 дней.</p>
+    <p class="step-sub">Сервис не отправляет заявления автоматически. Передайте готовый текст через «Госуслуги. Решаем вместе» — по 59-ФЗ ведомство обязано ответить в течение 30 дней.</p>
+    <ol class="appeal-steps">
+      <li><b>1.</b> Скопируйте готовый текст с адресом и координатами.</li>
+      <li><b>2.</b> Откройте портал «Решаем вместе», вставьте текст и приложите фото проблемы.</li>
+      <li><b>3.</b> После подачи вернитесь сюда и отметьте статус «Передано».</li>
+    </ol>
     <div class="appeal" id="appeal-text">${esc(appealText(c, cat(c.category), c.demo ? "" : complaintUrl(c.id)))}</div>
     <div class="stack" style="padding:16px">
       <button class="btn primary block" data-act="copyappeal">${ico("content_copy")}Скопировать текст</button>

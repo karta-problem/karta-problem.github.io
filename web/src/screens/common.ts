@@ -47,7 +47,8 @@ const NAV: [string, string, string][] = [
   ["map", "map", "Карта"],
   ["list", "format_list_bulleted", "Список"],
   ["create", "add", ""],
-  ["quests", "redeem", "Бонусы"],
+  ["stats", "bar_chart", "Аналитика"],
+  ["guide", "help", "Помощь"],
   ["notif", "notifications", "Уведомления"],
   ["profile", "person", "Профиль"],
 ];
@@ -65,12 +66,12 @@ export function navHtml(rail: boolean): string {
   const cur =
     S.view === "detail" || S.view === "appeal"
       ? (S.prev[S.prev.length - 1] ?? "map")
-      : ["stats", "weather", "about", "privacy", "admin"].includes(S.view)
+      : ["weather", "about", "privacy", "admin", "quests"].includes(S.view) || (!rail && S.view === "stats")
         ? "profile"
         : S.view;
   const curN = rail && cur === "map" ? "list" : cur;
-  // Phone: map, list, +, quests, profile. Computer rail: list, +, quests, notifications, profile.
-  return NAV.filter(([v]) => (rail ? v !== "map" : v !== "notif"))
+  // Phone: map, list, +, guide, profile. Desktop rail: list, +, stats, guide, notifications, profile.
+  return NAV.filter(([v]) => (rail ? v !== "map" : v !== "notif" && v !== "stats"))
     .map(([v, i, t]) =>
       v === "create"
         ? `<button class="nav-fab" data-go="create" aria-label="Сообщить о проблеме" title="Сообщить о проблеме">${ico("add_a_photo")}</button>`

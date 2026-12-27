@@ -48,7 +48,7 @@ export function viewProfile(): string {
   const lv = currentLevel();
   return `<div class="screen">${topbar("Профиль", { backBtn: false, right: `<span class="mobile-only">${bellBtn()}</span>` })}
     ${offlineBanner()}
-    <div class="profile-head"><div class="avatar ${g.equipped.frame !== "none" ? "fr-" + g.equipped.frame : ""}" aria-hidden="true">${esc((u.nick[0] ?? "?").toUpperCase())}</div><div class="grow" style="position:relative;z-index:1"><b style="font:800 19px var(--display)">${esc(u.nick)}</b><div class="small" style="font-weight:650">${esc(g.equipped.title || lv.title)} · Уровень ${lv.level}</div><div class="small muted">Вход через ${provider} · ${CITY.name}${role}</div></div><button class="xp-pill" data-go="quests" style="position:relative;z-index:1">${ico("stars", "fill")}<i class="num">${g.coins} Б</i></button></div>
+    <div class="profile-head"><div class="avatar" aria-hidden="true">${esc((u.nick[0] ?? "?").toUpperCase())}</div><div class="grow" style="position:relative;z-index:1"><b style="font:800 19px var(--display)">${esc(u.nick)}</b><div class="small" style="font-weight:650">${esc(lv.title)} · уровень ${lv.level}</div><div class="small muted">Вход через ${provider} · ${CITY.name}${role}</div></div><button class="xp-pill" data-go="quests" style="position:relative;z-index:1">${ico("stars", "fill")}<i class="num">${g.coins} Б</i></button></div>
     <div class="stat-row"><div class="stat">${ico("flag", "st-ico")}<b class="num">${mine.length}</b><span>${plural(mine.length, "обращение", "обращения", "обращений")}</span></div><div class="stat">${ico("task_alt", "st-ico")}<b class="num">${solved}</b><span>решено</span></div><div class="stat">${ico("thumb_up", "st-ico")}<b class="num">${supported.length}</b><span>поддержано</span></div></div>
     ${S.pendingDrafts ? `<div class="mode-banner warn" style="margin-top:12px">${ico("cloud_upload")}<span>Черновиков ждут отправки: ${S.pendingDrafts}. Отправим при появлении сети.</span><button class="btn text" data-act="flushdrafts">Отправить</button></div>` : ""}
     ${achievementsHtml()}
@@ -82,9 +82,11 @@ function settingsHtml(): string {
   const modOn = ls.get("moderator", false);
   return `<div class="section-title">Разделы</div>
     <div class="list-group">
+      <button class="list-row" data-go="guide">${ico("help")}<span class="grow">Инструкция: как пользоваться сервисом</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="stats">${ico("bar_chart")}<span class="grow">Статистика и индекс комфорта</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="weather">${ico("partly_cloudy_day")}<span class="grow">Погода, воздух и городские предупреждения</span>${ico("chevron_right")}</button>
       <button class="list-row" data-act="services">${ico("call")}<span class="grow">Экстренные и городские службы Красноярска</span>${ico("chevron_right")}</button>
+      <button class="list-row" data-go="quests">${ico("stars")}<span class="grow">Мой вклад и городские поощрения</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="about">${ico("info")}<span class="grow">О приложении и правила публикации</span>${ico("chevron_right")}</button>
       <button class="list-row" data-go="privacy">${ico("policy")}<span class="grow">Политика обработки персональных данных</span>${ico("chevron_right")}</button>
       ${isModerator() ? `<button class="list-row" data-go="admin">${ico("admin_panel_settings")}<span class="grow">Панель модератора</span>${ico("chevron_right")}</button>` : ""}
@@ -301,9 +303,9 @@ export function viewPrivacy(): string {
 // ---------- онбординг и вход ----------
 
 export const ONB = [
-  { icon: "add_location_alt", color: "#0f6a64", title: "Фиксируйте проблемы за минуту", text: "Фотография (можно сразу размыть лица и номера), точка на карте и категория — обращение сразу уходит на проверку." },
-  { icon: "groups", color: "#d65736", title: "Поддержка соседей и бонусы города", text: "Поддерживайте важные обращения, подтверждайте ремонт фото «после» и получайте городские баллы и привилегии за реальные находки." },
-  { icon: "gavel", color: "#2857a8", title: "Это не официальный канал", text: "Карта делает проблемы видимыми и задаёт приоритеты. Для официального ответа приложение подготовит текст для «Госуслуги. Решаем вместе»." },
+  { icon: "add_location_alt", color: "#0d6e68", title: "Фиксируйте проблемы за минуту", text: "Сфотографируйте дефект (лица и номера авто можно размыть на месте), отметьте точку на карте и выберите категорию." },
+  { icon: "groups", color: "#e0542e", title: "Поддержка соседей и контроль ремонта", text: "Поддерживайте важные обращения рядом с домом, следите за сроками SLA и подтверждайте выполненный ремонт фото «после»." },
+  { icon: "gavel", color: "#1d4ed8", title: "Это не официальный канал", text: "Карта делает проблемы видимыми и задаёт приоритеты. В один клик приложение готовит официальный текст для «Госуслуги. Решаем вместе» (59-ФЗ)." },
 ];
 
 export function onboardingHtml(i: number): string {

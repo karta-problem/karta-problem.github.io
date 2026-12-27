@@ -9,7 +9,7 @@ export interface Route {
   authCallback?: boolean;
 }
 
-const VIEWS: View[] = ["map", "list", "create", "notif", "profile", "stats", "weather", "about", "privacy", "admin", "quests"];
+const VIEWS: View[] = ["map", "list", "create", "notif", "profile", "stats", "weather", "about", "privacy", "admin", "quests", "guide"];
 
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#\/?/, "");

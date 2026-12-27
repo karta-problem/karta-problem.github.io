@@ -18,6 +18,7 @@ import { admin, adminHtml, type AdminTab } from "./screens/admin";
 import { galleryPhotos, navHtml } from "./screens/common";
 import { speechAvailable, stepReady, suggestionHtml, viewCreate, wizard } from "./screens/create";
 import { viewAppeal, viewDetail } from "./screens/detail";
+import { viewGuide } from "./screens/guide";
 import { hudHtml } from "./screens/hud";
 import { listResults, viewList } from "./screens/list";
 import { loginHtml, onboardingHtml, ONB, privacyHtml, profileFormHtml, viewAbout, viewNotif, viewPrivacy, viewProfile, viewStats, viewWeather } from "./screens/pages";
@@ -52,7 +53,7 @@ function renderNav(): void {
     bn.classList.toggle("hide", ["create", "appeal"].includes(S.view));
   }
   const rail = $("#rail");
-  if (rail) rail.innerHTML = `<span class="brand-mark" data-act="lvltap" title="Карта городских проблем">${ico("location_on", "fill")}</span>` + navHtml(true);
+  if (rail) rail.innerHTML = `<button class="brand-mark" data-go="map" aria-label="Карта Красноярска" title="Карта городских проблем — Красноярск">${ico("location_on", "fill")}</button>` + navHtml(true);
 }
 
 function renderHud(): void {
@@ -96,6 +97,7 @@ export function render(): void {
   destroySubmaps();
   const fns: Partial<Record<View, () => string>> = {
     quests: viewQuests,
+    guide: viewGuide,
     list: viewList,
     detail: viewDetail,
     create: viewCreate,
@@ -214,16 +216,6 @@ function afterRender(v: View): void {
   if (v === "list") {
     $("#search")?.addEventListener("input", (e) => {
       S.search = (e.target as HTMLInputElement).value;
-      const egg = eggForText(S.search, true);
-      if (egg) {
-        // The secret word is not a real search: it never filters, and the box is cleared once the show has started.
-        S.search = "";
-        triggerEgg(egg);
-        setTimeout(() => {
-          const inp = $<HTMLInputElement>("#search");
-          if (inp && eggForText(inp.value, true)) inp.value = "";
-        }, 1500);
-      }
       const r = $("#list-results");
       if (r) r.innerHTML = listResults();
       drawMarkers();
@@ -837,24 +829,16 @@ async function saveHome(area: HomeArea | null): Promise<void> {
 
 // ---------- command palette ----------
 
-let lastPaletteEgg = "";
 function paletteItems(q: string): PaletteItem[] {
-  const egg = eggForText(q, true);
-  if (egg && q !== lastPaletteEgg) {
-    lastPaletteEgg = q;
-    setTimeout(() => {
-      closePalette();
-      triggerEgg(egg);
-    }, 250);
-  }
   const n = q.toLowerCase().replace(/ё/g, "е");
   const has = (t: string) => !n || t.toLowerCase().replace(/ё/g, "е").includes(n);
   const actions: PaletteItem[] = [
     { group: "Действия", icon: "add_a_photo", title: "Сообщить о проблеме", sub: "Фото, место и категория — меньше минуты", run: () => go("create") },
+    { group: "Действия", icon: "help", title: "Инструкция: как пользоваться сервисом", sub: "4 шага, размытие 152-ФЗ, обращение по 59-ФЗ", run: () => go("guide") },
     { group: "Действия", icon: "format_list_bulleted", title: "Все обращения списком", run: () => go("list") },
-    { group: "Действия", icon: "redeem", title: "Бонусы, привилегии и урбан-симуляторы", sub: "Баллы за находки, купоны, городские симуляторы", run: () => go("quests") },
     { group: "Действия", icon: "call", title: "Экстренные и городские службы Красноярска", sub: "005, ЕДДС, УДИБ, ГИБДД", run: () => void runClick("services") },
     { group: "Действия", icon: "local_fire_department", title: S.heat ? "Выключить тепловую карту" : "Тепловая карта проблем", run: () => void runClick("heat") },
+    { group: "Действия", icon: "location_city", title: "Вернуться в центр Красноярска", run: () => void runClick("centercity") },
     { group: "Действия", icon: "near_me", title: "Обращения рядом со мной", sub: "Сортировка по расстоянию", run: () => void setSort("near", true) },
     { group: "Действия", icon: "partly_cloudy_day", title: "Погода и качество воздуха", run: () => go("weather") },
     { group: "Действия", icon: "bar_chart", title: "Статистика и рейтинг районов", run: () => go("stats") },
@@ -1125,6 +1109,24 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
     case "zoomout":
       mainMap?.map.zoomOut();
       break;
+    case "centercity":
+      mainMap?.map.flyTo([56.0153, 92.8932], 13, { duration: 0.7 });
+      S.selected = null;
+      renderHud();
+      toast("Карта отцентрирована на Красноярске");
+      break;
+    case "copycoords": {
+      const c = findComplaint(id);
+      if (!c) break;
+      const text = `${c.address} (${c.lat.toFixed(5)}, ${c.lng.toFixed(5)})`;
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("Адрес и координаты скопированы");
+      } catch {
+        toast(text);
+      }
+      break;
+    }
     case "locate": {
       if (!navigator.geolocation) {
         toast("Геолокация недоступна на этом устройстве");
@@ -1340,10 +1342,11 @@ async function runClick(action: string, el?: HTMLElement): Promise<void> {
       break;
     }
     case "resetfilters":
-      S.filter = { ...emptyFilter(), status: "all" };
+      S.filter = emptyFilter();
       S.search = "";
       render();
       drawMarkers();
+      toast("Фильтры сброшены");
       break;
     case "readall":
       S.notifications.forEach((n) => (n.read = true));
@@ -1881,7 +1884,6 @@ export async function start(backend: Backend): Promise<void> {
   });
   addEventListener("keydown", (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? "");
-    if (!typing && !e.ctrlKey && !e.metaKey && !gameOpen()) eggKeys(e.key);
     if ((e.key === "k" || e.key === "л" || e.key === "K" || e.key === "Л") && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       if (!overlayOpen()) showPalette();
@@ -1967,13 +1969,10 @@ export async function start(backend: Backend): Promise<void> {
     saveGame();
   } else checkLevel();
   const streak = checkIn();
-  if (streak)
+  if (streak && streak.days > 1)
     setTimeout(() => {
       toast(`Серия визитов: ${streak.days} ${plural(streak.days, "день", "дня", "дней")} подряд (+${streak.coins} Б)`);
-      floatSticker(`+${streak.coins} Б`, "coin");
     }, 1800);
-  const hour = new Date().getHours();
-  if (hour < 5) setTimeout(() => triggerEgg("night"), 3500);
   void flushDrafts();
   setInterval(() => void flushDrafts(), 60_000);
   // Android-like polling fallback when realtime is unavailable.
