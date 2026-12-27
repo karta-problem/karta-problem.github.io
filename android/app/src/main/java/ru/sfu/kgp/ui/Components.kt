@@ -1,8 +1,11 @@
 package ru.sfu.kgp.ui
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +15,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,10 +27,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -33,11 +41,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -48,24 +56,13 @@ import ru.sfu.kgp.domain.Category
 import ru.sfu.kgp.domain.Complaint
 import ru.sfu.kgp.domain.Status
 import ru.sfu.kgp.domain.fmtDate
-import ru.sfu.kgp.ui.theme.LocalKgp
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.style.TextDecoration
 import ru.sfu.kgp.ui.theme.KgpColors
 import ru.sfu.kgp.ui.theme.LightKgp
+import ru.sfu.kgp.ui.theme.LocalKgp
 import ru.sfu.kgp.ui.theme.StickerInk
-import ru.sfu.kgp.ui.theme.Unbounded
 import ru.sfu.kgp.ui.theme.SymbolsFill
 import ru.sfu.kgp.ui.theme.SymbolsOutline
+import ru.sfu.kgp.ui.theme.Unbounded
 import ru.sfu.kgp.ui.theme.parseHex
 import ru.sfu.kgp.ui.theme.status
 
@@ -83,19 +80,17 @@ fun Sym(name: String, modifier: Modifier = Modifier, size: TextUnit = 22.sp, col
     )
 }
 
-/** Sticker surface: hard offset shadow (drawn outside the bounds), ink outline, rounded shape. */
-fun Modifier.sticker(k: KgpColors, bg: Color, radius: Dp = 16.dp, shadow: Dp = 4.dp, outline: Dp = 2.dp, shadowColor: Color = k.hard): Modifier {
+/** Clean modern surface matching «Тёплый Енисей» v2: soft elevation, delicate hairline border, rounded shape. */
+fun Modifier.sticker(k: KgpColors, bg: Color, radius: Dp = 16.dp, shadow: Dp = 3.dp, outline: Dp = 1.dp, shadowColor: Color = k.hard): Modifier {
     val shape = RoundedCornerShape(radius)
+    val elev = if (shadow > 0.dp) shadow.coerceAtMost(8.dp) else 0.dp
     return this
-        .drawBehind {
-            if (shadow > 0.dp) drawRoundRect(shadowColor, topLeft = Offset(shadow.toPx(), shadow.toPx()), size = size, cornerRadius = CornerRadius(radius.toPx()))
-        }
+        .then(if (elev > 0.dp) Modifier.shadow(elev, shape, ambientColor = shadowColor, spotColor = shadowColor) else Modifier)
         .clip(shape)
         .background(bg)
-        .then(if (outline > 0.dp) Modifier.border(outline, k.ink, shape) else Modifier)
+        .then(if (outline > 0.dp) Modifier.border(outline.coerceAtMost(1.dp), k.ink, shape) else Modifier)
 }
 
-/** Pressed stickers sink into their shadow (like the site). */
 @Composable
 private fun pressOffset(source: MutableInteractionSource, depth: Dp): Dp {
     val pressed by source.collectIsPressedAsState()
@@ -116,30 +111,33 @@ fun KBtn(
 ) {
     val k = LocalKgp.current
     val (bg, fg) = when (kind) {
-        BtnKind.PRIMARY -> (if (k.dark) k.lime else StickerInk) to (if (k.dark) StickerInk else k.onPrimary)
-        BtnKind.ON -> k.violet to Color.White
-        BtnKind.ACCENT -> k.orange to StickerInk
-        BtnKind.TONAL -> k.lime to StickerInk
+        BtnKind.PRIMARY -> k.primary to k.onPrimary
+        BtnKind.ON -> k.primary to k.onPrimary
+        BtnKind.ACCENT -> k.accent to k.onAccent
+        BtnKind.TONAL -> k.primarySoft to k.primary
         BtnKind.OUTLINE -> k.surface to k.fg
-        BtnKind.TEXT -> Color.Transparent to k.fg
+        BtnKind.TEXT -> Color.Transparent to k.primary
         BtnKind.DANGER -> k.bad to Color.White
     }
     val src = remember { MutableInteractionSource() }
-    val text3d = kind != BtnKind.TEXT && enabled
-    val shadow = if (!text3d) 0.dp else if (kind == BtnKind.OUTLINE) 2.dp else 3.dp
-    val sink = pressOffset(src, shadow)
-    val shadowColor = if (kind == BtnKind.PRIMARY && !k.dark) k.lime else k.hard
+    val elev = when {
+        kind == BtnKind.TEXT || !enabled -> 0.dp
+        kind == BtnKind.OUTLINE || kind == BtnKind.TONAL -> 1.dp
+        else -> 3.dp
+    }
+    val sink = pressOffset(src, if (elev > 0.dp) 1.dp else 0.dp)
+    val outline = if (kind == BtnKind.OUTLINE) 1.dp else 0.dp
     Row(
         modifier
             .heightIn(min = 48.dp)
             .alpha(if (enabled) 1f else 0.45f)
-            .offset(sink, sink)
+            .offset(y = sink)
             .then(
                 if (kind == BtnKind.TEXT) Modifier.clip(RoundedCornerShape(14.dp))
-                else Modifier.sticker(k, bg, radius = 14.dp, shadow = shadow - sink, shadowColor = shadowColor),
+                else Modifier.sticker(k, bg, radius = 14.dp, shadow = elev, outline = outline),
             )
             .clickable(interactionSource = src, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = if (kind == BtnKind.TEXT) 12.dp else 20.dp),
+            .padding(horizontal = if (kind == BtnKind.TEXT) 12.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -148,7 +146,7 @@ fun KBtn(
             Spacer(Modifier.width(8.dp))
         }
         Text(
-            text, color = fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, textAlign = TextAlign.Center,
+            text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center,
             textDecoration = if (kind == BtnKind.TEXT) TextDecoration.Underline else null,
         )
     }
@@ -157,33 +155,64 @@ fun KBtn(
 @Composable
 fun IconBtn(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, tonal: Boolean = false, onDark: Boolean = false, on: Boolean = false) {
     val k = LocalKgp.current
-    val bg = if (on) k.lime else if (onDark) Color(0xFFF3EEE3) else if (tonal) k.surface else Color.Transparent
+    val bg = when {
+        on -> k.primary
+        onDark -> Color(0xE6FFFFFF)
+        tonal -> k.surface
+        else -> Color.Transparent
+    }
+    val fg = when {
+        on -> k.onPrimary
+        onDark -> StickerInk
+        else -> k.fg
+    }
     val raised = on || tonal || onDark
     Box(
         modifier
-            .size(48.dp)
-            .then(if (raised) Modifier.sticker(if (onDark) LightKgp else k, bg, radius = 14.dp, shadow = 3.dp) else Modifier.clip(RoundedCornerShape(14.dp)))
+            .size(46.dp)
+            .then(if (raised) Modifier.sticker(if (onDark) LightKgp else k, bg, radius = 14.dp, shadow = 3.dp, outline = if (on) 0.dp else 1.dp) else Modifier.clip(RoundedCornerShape(14.dp)))
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { Sym(icon, color = if (on || onDark) StickerInk else k.fg, fill = on) }
+    ) { Sym(icon, color = fg, fill = on) }
 }
 
 @Composable
-fun KChip(text: String, on: Boolean, onClick: () -> Unit, icon: String? = null, raised: Boolean = false) {
+fun BellIconBtn(unread: Int, onClick: () -> Unit, modifier: Modifier = Modifier, tonal: Boolean = false) {
     val k = LocalKgp.current
-    val fg = if (on) StickerInk else k.fg
+    Box(modifier) {
+        IconBtn("notifications", if (unread > 0) "Уведомления: $unread непрочитанных" else "Уведомления", onClick, tonal = tonal)
+        if (unread > 0) Text(
+            if (unread > 9) "9+" else "$unread",
+            color = Color.White,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = (-2).dp, y = 2.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(k.accent)
+                .padding(horizontal = 5.dp, vertical = 1.dp),
+        )
+    }
+}
+
+@Composable
+fun KChip(text: String, on: Boolean, onClick: () -> Unit, icon: String? = null, raised: Boolean = false, modifier: Modifier = Modifier) {
+    val k = LocalKgp.current
+    val bg = if (on) k.primary else k.surface
+    val fg = if (on) k.onPrimary else k.fg
     Row(
-        Modifier
-            .heightIn(min = 40.dp)
-            .sticker(k, if (on) k.lime else k.surface, radius = 20.dp, shadow = if (raised) 2.dp else 0.dp)
+        modifier
+            .heightIn(min = 38.dp)
+            .sticker(k, bg, radius = 20.dp, shadow = if (raised) 2.dp else 0.dp, outline = if (on) 0.dp else 1.dp)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .semantics { selected = on }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Sym(icon, size = 18.sp, color = fg)
+            Sym(icon, size = 17.sp, color = fg)
             Spacer(Modifier.width(6.dp))
         }
         Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = fg, maxLines = 1)
@@ -195,12 +224,12 @@ fun StatusChip(s: Status, modifier: Modifier = Modifier) {
     val k = LocalKgp.current
     val (bg, fg) = k.status(s)
     Row(
-        modifier.clip(RoundedCornerShape(8.dp)).background(bg).border(2.dp, StickerInk, RoundedCornerShape(8.dp)).heightIn(min = 26.dp).padding(horizontal = 9.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(bg).heightIn(min = 24.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(fg))
+        Box(Modifier.size(6.dp).clip(CircleShape).background(fg))
         Spacer(Modifier.width(6.dp))
-        Text(s.title.uppercase(), color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp, maxLines = 1)
+        Text(s.title, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -217,7 +246,7 @@ fun DemoTag() {
 fun TopBar(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val k = LocalKgp.current
     Row(
-        Modifier.fillMaxWidth().background(k.bg).statusBarsPadding().heightIn(min = 66.dp).padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().background(k.bg).statusBarsPadding().heightIn(min = 62.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconBtn("arrow_back", "Назад", onBack)
@@ -232,17 +261,17 @@ fun TopBar(title: String, onBack: (() -> Unit)? = null, subtitle: String? = null
 @Composable
 fun SectionTitle(text: String) {
     val k = LocalKgp.current
-    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 10.dp).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).rotate(45f).clip(RoundedCornerShape(3.dp)).background(k.orange).border(2.dp, k.ink, RoundedCornerShape(3.dp)))
-        Spacer(Modifier.width(10.dp))
-        Text(text.uppercase(), color = k.fg, fontSize = 12.sp, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp)
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp).semantics { heading() }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(4.dp, 14.dp).clip(RoundedCornerShape(2.dp)).background(k.primary))
+        Spacer(Modifier.width(8.dp))
+        Text(text.uppercase(), color = k.fg2, fontSize = 11.sp, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
     }
 }
 
 @Composable
 fun KCard(modifier: Modifier = Modifier, bg: Color? = null, border: Boolean = true, content: @Composable () -> Unit) {
     val k = LocalKgp.current
-    Box(modifier.sticker(k, bg ?: k.surface, shadow = if (border) 4.dp else 0.dp, outline = 2.dp)) { content() }
+    Box(modifier.sticker(k, bg ?: k.surface, shadow = if (border) 2.dp else 0.dp, outline = 1.dp)) { content() }
 }
 
 /** Category illustration instead of a photo (demo data has no photos), as in the prototype. */
@@ -273,17 +302,17 @@ fun PhotoOrIllustration(c: Complaint, cat: Category, index: Int = 0, iconSize: T
 @Composable
 fun Thumb(c: Complaint, cat: Category, size: Dp = 76.dp) {
     val k = LocalKgp.current
-    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(k.surface2).border(2.dp, k.ink, RoundedCornerShape(12.dp))) { PhotoOrIllustration(c, cat) }
+    Box(Modifier.size(size).clip(RoundedCornerShape(12.dp)).background(k.surface2).border(1.dp, k.line, RoundedCornerShape(12.dp))) { PhotoOrIllustration(c, cat) }
 }
 
 @Composable
 fun ComplaintItem(c: Complaint, cat: Category, distance: String? = null, onClick: () -> Unit) {
     val k = LocalKgp.current
     val src = remember { MutableInteractionSource() }
-    val sink = pressOffset(src, 3.dp)
+    val sink = pressOffset(src, 1.dp)
     Row(
-        Modifier.fillMaxWidth().offset(sink, sink).sticker(k, k.surface, shadow = 4.dp - sink)
-            .clickable(interactionSource = src, indication = LocalIndication.current, onClickLabel = "Открыть обращение", onClick = onClick).padding(10.dp),
+        Modifier.fillMaxWidth().offset(y = sink).sticker(k, k.surface, shadow = 2.dp)
+            .clickable(interactionSource = src, indication = LocalIndication.current, onClickLabel = "Открыть обращение", onClick = onClick).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Thumb(c, cat)
@@ -292,7 +321,7 @@ fun ComplaintItem(c: Complaint, cat: Category, distance: String? = null, onClick
                 StatusChip(c.status)
                 if (c.demo) DemoTag()
             }
-            Text(c.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = k.fg, lineHeight = 19.sp)
+            Text(c.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = k.fg, lineHeight = 19.sp)
             Meta(cat.icon, cat.name, "thumb_up", c.supports.toString())
             Meta("place", c.address, null, fmtDate(c.createdAt))
             if (c.comments > 0 || distance != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -301,8 +330,8 @@ fun ComplaintItem(c: Complaint, cat: Category, distance: String? = null, onClick
                     Text(" ${c.comments}   ", fontSize = 12.sp, color = k.fg2)
                 }
                 if (distance != null) Text(
-                    " $distance ", fontSize = 12.sp, color = StickerInk, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(k.lime).padding(horizontal = 4.dp),
+                    " $distance ", fontSize = 12.sp, color = k.primary, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(k.primarySoft).padding(horizontal = 6.dp, vertical = 1.dp),
                 )
             }
         }
@@ -325,7 +354,7 @@ private fun Meta(icon1: String, t1: String, icon2: String?, t2: String) {
 fun EmptyState(icon: String, text: String, action: (@Composable () -> Unit)? = null) {
     val k = LocalKgp.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.rotate(-6f).size(76.dp).sticker(k, k.sun, radius = 22.dp), contentAlignment = Alignment.Center) { Sym(icon, size = 34.sp, color = StickerInk) }
+        Box(Modifier.size(72.dp).sticker(k, k.primarySoft, radius = 22.dp, shadow = 0.dp, outline = 0.dp), contentAlignment = Alignment.Center) { Sym(icon, size = 34.sp, color = k.primary) }
         Spacer(Modifier.size(14.dp))
         Text(text, color = k.fg2, textAlign = TextAlign.Center)
         if (action != null) {
@@ -339,12 +368,12 @@ fun EmptyState(icon: String, text: String, action: (@Composable () -> Unit)? = n
 fun Banner(icon: String, text: String, warn: Boolean = false, action: (@Composable () -> Unit)? = null) {
     val k = LocalKgp.current
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().sticker(k, if (warn) k.warnSoft else k.infoSoft, shadow = 0.dp, outline = 2.dp)
+        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().sticker(k, if (warn) k.warnSoft else k.surface2, shadow = 0.dp, outline = 1.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Sym(icon, color = if (warn) k.warn else k.info)
+        Sym(icon, color = if (warn) k.warn else k.fg2)
         Text(text, fontSize = 13.sp, color = k.fg, modifier = Modifier.weight(1f))
         action?.invoke()
     }
@@ -353,7 +382,7 @@ fun Banner(icon: String, text: String, warn: Boolean = false, action: (@Composab
 @Composable
 fun ListGroup(content: @Composable () -> Unit) {
     val k = LocalKgp.current
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().sticker(k, k.surface)) { content() }
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().sticker(k, k.surface, shadow = 2.dp)) { content() }
 }
 
 @Composable
@@ -367,8 +396,8 @@ fun ListRow(icon: String, title: String, subtitle: String? = null, trailing: Str
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (danger) k.badSoft else k.lime).border(2.dp, StickerInk, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            Sym(icon, size = 19.sp, color = if (danger) k.bad else StickerInk)
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (danger) k.badSoft else k.primarySoft), contentAlignment = Alignment.Center) {
+            Sym(icon, size = 19.sp, color = if (danger) k.bad else k.primary)
         }
         Column(Modifier.weight(1f)) {
             Text(title, color = if (danger) k.bad else k.fg, fontWeight = FontWeight.SemiBold)
@@ -384,16 +413,16 @@ fun ListRow(icon: String, title: String, subtitle: String? = null, trailing: Str
 fun KSwitch(on: Boolean) {
     val k = LocalKgp.current
     Box(
-        Modifier.size(52.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(if (on) k.lime else k.surface3)
-            .border(2.dp, if (on) StickerInk else k.ink, RoundedCornerShape(15.dp)).padding(3.dp),
+        Modifier.size(48.dp, 28.dp).clip(RoundedCornerShape(14.dp)).background(if (on) k.primary else k.surface3)
+            .padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (on) StickerInk else k.fg)) }
+    ) { Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) k.onPrimary else k.surface)) }
 }
 
 @Composable
 fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
     val k = LocalKgp.current
-    Column(modifier.sticker(k, k.surface).padding(12.dp).widthIn(min = 60.dp)) {
+    Column(modifier.sticker(k, k.surface, shadow = 2.dp).padding(12.dp).widthIn(min = 60.dp)) {
         Text(value, fontSize = 24.sp, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, color = k.fg, lineHeight = 28.sp)
         Text(label, fontSize = 12.sp, color = k.fg2, fontWeight = FontWeight.Medium)
     }

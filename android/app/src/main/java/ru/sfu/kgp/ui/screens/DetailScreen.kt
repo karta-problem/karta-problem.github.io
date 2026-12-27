@@ -1,6 +1,5 @@
 package ru.sfu.kgp.ui.screens
 
-import androidx.compose.ui.draw.rotate
 import ru.sfu.kgp.ui.theme.StickerInk
 import ru.sfu.kgp.ui.sticker
 import android.content.ClipData
@@ -158,6 +157,7 @@ fun DetailScreen(id: String, s: UiState, vm: MainViewModel, http: OkHttpClient, 
     val c = s.find(id)
     var photoIndex by rememberSaveable(id) { mutableIntStateOf(0) }
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    var showServices by rememberSaveable { mutableStateOf(false) }
     val pickAfter = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch {
             vm.toast("Загружаем фото «после»…")
@@ -220,11 +220,46 @@ fun DetailScreen(id: String, s: UiState, vm: MainViewModel, http: OkHttpClient, 
         Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp).fillMaxWidth().height(160.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, k.line, RoundedCornerShape(16.dp))) {
             MiniMap(c, cat, http, Modifier.fillMaxSize())
         }
+        FlowRow(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KBtn(
+                "Яндекс Карты",
+                {
+                    val url = "https://yandex.ru/maps/?pt=${"%.6f".format(Locale.US, c.lng)},${"%.6f".format(Locale.US, c.lat)}&z=17&l=map"
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .onFailure { vm.toast("Не удалось открыть Яндекс Карты") }
+                },
+                Modifier.testTag("yandex-maps"),
+                kind = BtnKind.OUTLINE,
+                icon = "open_in_new",
+            )
+            KBtn(
+                "Скопировать координаты",
+                {
+                    val coords = "%.5f, %.5f".format(Locale.US, c.lat, c.lng)
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Координаты", coords))
+                    vm.toast("Координаты скопированы: $coords")
+                },
+                Modifier.testTag("copy-coords"),
+                kind = BtnKind.OUTLINE,
+                icon = "content_copy",
+            )
+            KBtn(
+                "Службы 005",
+                { showServices = true },
+                Modifier.testTag("services-005"),
+                kind = BtnKind.OUTLINE,
+                icon = "call",
+            )
+        }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KBtn(if (c.supportedByMe) "Поддержано" else "Я тоже видел", { vm.runAction("support", c.id) }, Modifier.weight(1f),
                     kind = if (c.supportedByMe) BtnKind.ON else BtnKind.TONAL, icon = "thumb_up", iconFill = c.supportedByMe, enabled = !c.mine && open)
-                KBtn("Обращение", onAppeal, Modifier.weight(1f), kind = BtnKind.OUTLINE, icon = "description")
+                KBtn("Обращение 59-ФЗ", onAppeal, Modifier.weight(1f), kind = BtnKind.OUTLINE, icon = "description")
             }
             if (open && !c.confirmedByMe) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KBtn("Решено", { vm.runAction("confirm", c.id) }, Modifier.weight(1f), kind = BtnKind.OUTLINE, icon = "task_alt")
@@ -234,8 +269,8 @@ fun DetailScreen(id: String, s: UiState, vm: MainViewModel, http: OkHttpClient, 
             if (c.mine && c.status in setOf(Status.PUBLISHED, Status.SENT, Status.WORK))
                 KBtn("Добавить фото «после»", { pickAfter.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), kind = BtnKind.OUTLINE, icon = "add_photo_alternate")
         }
-        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().sticker(k, k.lime).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${c.supports}", fontSize = 30.sp, fontFamily = ru.sfu.kgp.ui.theme.Unbounded, color = StickerInk)
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().sticker(k, k.primarySoft, shadow = 0.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${c.supports}", fontSize = 28.sp, fontFamily = ru.sfu.kgp.ui.theme.Unbounded, color = k.primary)
             Spacer(Modifier.width(12.dp))
             Text(
                 plural(c.supports, "житель поддержал", "жителя поддержали", "жителей поддержали") + " это обращение" +
@@ -275,7 +310,7 @@ fun DetailScreen(id: String, s: UiState, vm: MainViewModel, http: OkHttpClient, 
             c.history.forEachIndexed { i, h ->
                 Row {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(16.dp)) {
-                        Box(Modifier.padding(top = 4.dp).size(12.dp).rotate(45f).clip(RoundedCornerShape(3.dp)).background(if (i == 0) k.orange else k.surface).border(2.dp, k.ink, RoundedCornerShape(3.dp)))
+                        Box(Modifier.padding(top = 4.dp).size(10.dp).clip(CircleShape).background(if (i == 0) k.primary else k.surface).border(2.dp, k.primary, CircleShape))
                         if (i < c.history.lastIndex) Box(Modifier.width(2.dp).height(48.dp).background(k.line))
                     }
                     Spacer(Modifier.width(12.dp))
@@ -289,6 +324,7 @@ fun DetailScreen(id: String, s: UiState, vm: MainViewModel, http: OkHttpClient, 
         }
         KBtn("Пожаловаться на обращение", { if (vm.requireUser("report", c.id)) dialog = "report" }, Modifier.padding(horizontal = 16.dp), kind = BtnKind.TEXT, icon = "flag")
     }
+    if (showServices) EmergencyServicesDialog { showServices = false }
     when (dialog) {
         "report" -> ChoiceDialog(
             "Пожаловаться на обращение", "Модератор проверит обращение и скроет его, если оно нарушает правила.", REPORT_REASONS, "Отправить",
@@ -357,9 +393,18 @@ fun AppealScreen(id: String, s: UiState, vm: MainViewModel, onBack: () -> Unit) 
         if (c == null) { EmptyState("help", "Обращение не найдено."); return@Column }
         val text = appealText(c, s.cat(c.category), if (c.demo) "" else complaintLink(vm.siteUrl, c.id))
         Text(
-            "Приложение не отправляет обращения в органы власти. Скопируйте текст и подайте его через платформу «Госуслуги. Решаем вместе» — там ответ обязателен в течение 30 дней.",
-            color = k.fg2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            "Приложение не отправляет заявления автоматически. Передайте готовый текст через «Госуслуги. Решаем вместе» — по 59-ФЗ ведомство обязано ответить в течение 30 дней.",
+            color = k.fg2, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF131B1C)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("1. Скопируйте готовый текст с адресом и координатами.", fontSize = 13.sp, color = Color.White)
+            Text("2. Откройте портал «Решаем вместе», вставьте текст и приложите фото проблемы.", fontSize = 13.sp, color = Color.White)
+            Text("3. После подачи вернитесь сюда и отметьте статус «Передано».", fontSize = 13.sp, color = Color.White)
+        }
         SelectionContainer {
             Text(text, fontSize = 14.sp, lineHeight = 21.sp, color = k.fg, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(k.surface).border(1.dp, k.line, RoundedCornerShape(12.dp)).padding(14.dp))
         }

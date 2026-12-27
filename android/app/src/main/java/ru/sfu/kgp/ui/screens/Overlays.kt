@@ -1,7 +1,5 @@
 package ru.sfu.kgp.ui.screens
 
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.rotate
 import ru.sfu.kgp.ui.sticker
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -55,9 +53,9 @@ import kotlin.random.Random
 private data class Slide(val icon: String, val color: Color?, val title: String, val text: String)
 
 private val SLIDES = listOf(
-    Slide("add_location_alt", null, "Увидели яму, свалку или наледь?", "Сфотографируйте и отметьте место — на обращение уходит меньше минуты."),
-    Slide("groups", Color(0xFF2F7FB5), "Объединяемся с соседями", "Поддерживайте обращения других жителей и подтверждайте, когда проблему решили."),
-    Slide("gavel", Color(0xFFB3471D), "Это не официальный канал", "Карта делает проблемы видимыми. Для официального ответа приложение подготовит текст обращения для «Госуслуги. Решаем вместе»."),
+    Slide("add_location_alt", Color(0xFF0F6A64), "Увидели яму, свалку или наледь?", "Сфотографируйте и отметьте место — на обращение уходит меньше минуты."),
+    Slide("groups", Color(0xFF1D5C8C), "Объединяемся с соседями", "Поддерживайте обращения других жителей и подтверждайте, когда проблему решили."),
+    Slide("gavel", Color(0xFFD65736), "Это не официальный канал", "Карта делает проблемы видимыми. Для официального ответа приложение подготовит текст обращения для «Госуслуги. Решаем вместе»."),
 )
 
 @Composable
@@ -71,12 +69,12 @@ fun Onboarding(step: Int, vm: MainViewModel) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                repeat(3) { i -> Box(Modifier.size(if (i == step) 26.dp else 10.dp, 10.dp).clip(RoundedCornerShape(3.dp)).background(if (i == step) k.orange else k.surface3).border(2.dp, k.ink, RoundedCornerShape(3.dp))) }
+                repeat(3) { i -> Box(Modifier.size(if (i == step) 26.dp else 10.dp, 8.dp).clip(RoundedCornerShape(4.dp)).background(if (i == step) k.primary else k.surface3)) }
             }
             KBtn("Пропустить", { vm.onboardingNext(3) }, kind = BtnKind.TEXT)
         }
-        Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 220.dp).sticker(k, sl.color ?: k.orange, radius = 28.dp, shadow = 6.dp), contentAlignment = Alignment.Center) {
-            Sym(sl.icon, size = 120.sp, color = k.onPrimary, fill = true)
+        Box(Modifier.weight(1f).fillMaxWidth().heightIn(min = 220.dp).sticker(k, sl.color ?: k.primary, radius = 28.dp, shadow = 4.dp, outline = 0.dp), contentAlignment = Alignment.Center) {
+            Sym(sl.icon, size = 120.sp, color = Color.White, fill = true)
         }
         Text(sl.title, fontFamily = Unbounded, fontSize = 24.sp, lineHeight = 29.sp, color = k.fg, modifier = Modifier.semantics { heading() })
         Text(sl.text, color = k.fg2)
@@ -94,7 +92,7 @@ fun LoginOverlay(reason: String, s: UiState, vm: MainViewModel, onPrivacy: () ->
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.rotate(-5f).size(58.dp).sticker(k, k.lime, radius = 18.dp), contentAlignment = Alignment.Center) { Sym("location_on", size = 32.sp, color = ru.sfu.kgp.ui.theme.StickerInk, fill = true) }
+            Box(Modifier.size(54.dp).sticker(k, k.primary, radius = 16.dp, shadow = 3.dp, outline = 0.dp), contentAlignment = Alignment.Center) { Sym("location_on", size = 30.sp, color = Color.White, fill = true) }
             Spacer(Modifier.width(14.dp))
             Text("Красноярск", fontSize = 13.sp, color = k.fg2)
         }

@@ -1,9 +1,5 @@
 package ru.sfu.kgp.ui
 
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import ru.sfu.kgp.ui.theme.StickerInk
 import android.Manifest
 import android.net.Uri
 import android.os.Build
@@ -14,7 +10,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -41,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +60,7 @@ import ru.sfu.kgp.ui.screens.AboutScreen
 import ru.sfu.kgp.ui.screens.AppealScreen
 import ru.sfu.kgp.ui.screens.CreateScreen
 import ru.sfu.kgp.ui.screens.DetailScreen
+import ru.sfu.kgp.ui.screens.GuideScreen
 import ru.sfu.kgp.ui.screens.ListScreen
 import ru.sfu.kgp.ui.screens.LoginOverlay
 import ru.sfu.kgp.ui.screens.MapScreen
@@ -81,6 +78,7 @@ object Routes {
     const val MAP = "map"
     const val LIST = "list"
     const val CREATE = "create"
+    const val GUIDE = "guide"
     const val NOTIF = "notif"
     const val PROFILE = "profile"
     const val STATS = "stats"
@@ -97,7 +95,7 @@ private val TABS = listOf(
     Triple(Routes.MAP, "map", "Карта"),
     Triple(Routes.LIST, "format_list_bulleted", "Список"),
     Triple(Routes.CREATE, "add_a_photo", ""),
-    Triple(Routes.NOTIF, "notifications", "Уведомления"),
+    Triple(Routes.GUIDE, "help", "Помощь"),
     Triple(Routes.PROFILE, "person", "Профиль"),
 )
 
@@ -142,16 +140,32 @@ fun KgpRoot(container: AppContainer, vm: MainViewModel, nav: NavHostController =
 
     val back by nav.currentBackStackEntryAsState()
     val route = back?.destination?.route ?: Routes.MAP
-    val showNav = route in setOf(Routes.MAP, Routes.LIST, Routes.NOTIF, Routes.PROFILE, Routes.DETAIL)
+    val showNav = route in setOf(Routes.MAP, Routes.LIST, Routes.GUIDE, Routes.PROFILE, Routes.DETAIL)
     val open: (String) -> Unit = { nav.navigate(Routes.detail(it)) }
 
     Box(Modifier.fillMaxSize().background(k.bg)) {
         NavHost(nav, startDestination = Routes.MAP, modifier = Modifier.fillMaxSize()) {
-            composable(Routes.MAP) { MapScreen(s, vm, container.http, open, { nav.tab(Routes.LIST) }, { nav.navigate(Routes.WEATHER) }) }
-            composable(Routes.LIST) { ListScreen(s, vm, open) { nav.tab(Routes.MAP) } }
-            composable(Routes.NOTIF) { NotificationsScreen(s, vm) }
+            composable(Routes.MAP) {
+                MapScreen(s, vm, container.http, open, { nav.tab(Routes.LIST) }, { nav.navigate(Routes.WEATHER) }, { nav.navigate(Routes.NOTIF) })
+            }
+            composable(Routes.LIST) {
+                ListScreen(s, vm, open, { nav.tab(Routes.MAP) }, { nav.navigate(Routes.NOTIF) })
+            }
+            composable(Routes.GUIDE) {
+                GuideScreen(s, vm, { nav.navigate(Routes.NOTIF) }, { nav.navigate(Routes.STATS) }, { nav.navigate(Routes.WEATHER) }, { nav.navigate(Routes.ABOUT) })
+            }
+            composable(Routes.NOTIF) { NotificationsScreen(s, vm) { nav.popBackStack() } }
             composable(Routes.PROFILE) {
-                ProfileScreen(s, vm, open, { nav.navigate(Routes.STATS) }, { nav.navigate(Routes.WEATHER) }, { nav.navigate(Routes.ABOUT) }, { nav.navigate(Routes.PRIVACY) }, container.http)
+                ProfileScreen(
+                    s, vm, open,
+                    { nav.navigate(Routes.STATS) },
+                    { nav.navigate(Routes.WEATHER) },
+                    { nav.navigate(Routes.ABOUT) },
+                    { nav.navigate(Routes.PRIVACY) },
+                    container.http,
+                    onGuide = { nav.tab(Routes.GUIDE) },
+                    onNotif = { nav.navigate(Routes.NOTIF) },
+                )
             }
             composable(Routes.STATS) { StatsScreen(s, vm) { nav.popBackStack() } }
             composable(Routes.WEATHER) { WeatherScreen(s, vm) { nav.popBackStack() } }
@@ -173,7 +187,7 @@ fun KgpRoot(container: AppContainer, vm: MainViewModel, nav: NavHostController =
                 )
             }
         }
-        if (showNav) BottomNav(route, s.unread, Modifier.align(Alignment.BottomCenter)) { r ->
+        if (showNav) BottomNav(route, Modifier.align(Alignment.BottomCenter)) { r ->
             if (r == Routes.CREATE) vm.requestCreate() else if (r == Routes.MAP && route == Routes.MAP) vm.select(null) else nav.tab(r)
         }
         AnimatedVisibility(toast != null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 100.dp).navigationBarsPadding()) {
@@ -191,43 +205,57 @@ fun KgpRoot(container: AppContainer, vm: MainViewModel, nav: NavHostController =
 }
 
 @Composable
-private fun BottomNav(route: String, unread: Int, modifier: Modifier, onTab: (String) -> Unit) {
+private fun BottomNav(route: String, modifier: Modifier, onTab: (String) -> Unit) {
     val k = LocalKgp.current
     val current = if (route == Routes.DETAIL) Routes.MAP else route
-    // Ink bar with a road-cone FAB: the same bottom bar as the site.
-    val paper = Color(0xFFF3EEE3)
     Row(
-        modifier.navigationBarsPadding().padding(start = 10.dp, end = 10.dp, bottom = 8.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp)).background(StickerInk).border(2.dp, if (k.dark) k.ink else StickerInk, RoundedCornerShape(22.dp))
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+        modifier
+            .navigationBarsPadding()
+            .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .sticker(k, k.surface, radius = 24.dp, shadow = 6.dp, outline = 1.dp)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TABS.forEach { (r, icon, label) ->
             if (r == Routes.CREATE) {
                 Box(
-                    Modifier.rotate(-4f).size(56.dp).sticker(k, k.orange, radius = 18.dp, shadow = 4.dp, shadowColor = k.lime)
-                        .clickable(onClickLabel = "Сообщить о проблеме", role = Role.Button) { onTab(r) }.semantics { contentDescription = "Сообщить о проблеме" }.testTag("nav-create"),
+                    Modifier
+                        .size(54.dp)
+                        .sticker(k, k.accent, radius = 18.dp, shadow = 4.dp, outline = 0.dp)
+                        .clickable(onClickLabel = "Сообщить о проблеме", role = Role.Button) { onTab(r) }
+                        .semantics { contentDescription = "Сообщить о проблеме" }
+                        .testTag("nav-create"),
                     contentAlignment = Alignment.Center,
-                ) { Sym(icon, size = 30.sp, color = StickerInk, fill = true) }
+                ) { Sym(icon, size = 28.sp, color = Color.White, fill = true) }
             } else {
                 val on = current == r
                 Column(
-                    Modifier.weight(1f).clickable(role = Role.Tab) { onTab(r) }.semantics { selected = on }.padding(vertical = 4.dp).testTag("nav-$r"),
+                    Modifier
+                        .weight(1f)
+                        .clickable(role = Role.Tab) { onTab(r) }
+                        .semantics { selected = on }
+                        .padding(vertical = 3.dp)
+                        .testTag("nav-$r"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box {
-                        Box(Modifier.rotate(if (on) -3f else 0f).size(52.dp, 30.dp).clip(RoundedCornerShape(10.dp)).background(if (on) k.lime else Color.Transparent), contentAlignment = Alignment.Center) {
-                            Sym(icon, color = if (on) StickerInk else paper.copy(alpha = 0.7f), fill = on)
-                        }
-                        if (r == Routes.NOTIF && unread > 0) Text(
-                            "$unread", color = StickerInk, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).clip(RoundedCornerShape(8.dp)).background(k.orange)
-                                .border(2.dp, StickerInk, RoundedCornerShape(8.dp)).padding(horizontal = 5.dp)
-                                .semantics { contentDescription = "$unread непрочитанных" },
-                        )
+                    Box(
+                        Modifier
+                            .size(48.dp, 28.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (on) k.primarySoft else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Sym(icon, color = if (on) k.primary else k.fg2, fill = on)
                     }
-                    Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = if (on) paper else paper.copy(alpha = 0.66f), modifier = Modifier.height(16.dp))
+                    Text(
+                        label,
+                        fontSize = 11.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (on) k.primary else k.fg2,
+                        modifier = Modifier.height(16.dp),
+                    )
                 }
             }
         }

@@ -80,6 +80,8 @@ data class UiState(
     fun cat(id: String): Category = cats.firstOrNull { it.id == id } ?: DEFAULT_CATS.firstOrNull { it.id == id } ?: DEFAULT_CATS.last()
     fun find(id: String?): Complaint? = if (id == null) null else if (detail?.id == id) detail else complaints.firstOrNull { it.id == id }
     val visible: List<Complaint> get() = sortComplaints(filterComplaints(complaints, filter, search, moderator, { cat(it).name }), filter.sort, origin)
+    val hasActiveFilters: Boolean
+        get() = filter.status != StatusFilter.OPEN || filter.mine || filter.cats.isNotEmpty() || filter.district.isNotEmpty() || filter.period != Period.ALL || search.isNotBlank()
     fun commentsOf(id: String): List<Comment>? = comments?.takeIf { it.first == id }?.second
 }
 
@@ -222,7 +224,9 @@ class MainViewModel(private val c: AppContainer) : ViewModel() {
     fun setDistrict(d: String) = _state.update { it.copy(filter = it.filter.copy(district = d)) }
     fun setPeriod(p: Period) = _state.update { it.copy(filter = it.filter.copy(period = p)) }
     fun setSearch(q: String) = _state.update { it.copy(search = q) }
-    fun resetFilters() = _state.update { it.copy(filter = Filter(status = StatusFilter.ALL), search = "") }
+    fun resetFilters(showAll: Boolean = false) = _state.update {
+        it.copy(filter = Filter(status = if (showAll) StatusFilter.ALL else StatusFilter.OPEN), search = "")
+    }
     fun select(id: String?) = _state.update { it.copy(selected = id) }
     fun setMapMode(m: MapMode) = _state.update { it.copy(mapMode = m) }
     fun setOrigin(lat: Double, lng: Double) = _state.update { it.copy(origin = lat to lng) }

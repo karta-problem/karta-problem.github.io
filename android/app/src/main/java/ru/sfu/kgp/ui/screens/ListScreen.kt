@@ -48,6 +48,7 @@ import ru.sfu.kgp.domain.fmtDate
 import ru.sfu.kgp.domain.fmtDistance
 import ru.sfu.kgp.domain.plural
 import ru.sfu.kgp.ui.Banner
+import ru.sfu.kgp.ui.BellIconBtn
 import ru.sfu.kgp.ui.BtnKind
 import ru.sfu.kgp.ui.ComplaintItem
 import ru.sfu.kgp.ui.EmptyState
@@ -97,7 +98,7 @@ private fun Select(icon: String, label: String, value: String, options: List<Pai
 }
 
 @Composable
-fun ListScreen(s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onMap: () -> Unit) {
+fun ListScreen(s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onMap: () -> Unit, onNotif: (() -> Unit)? = null) {
     val items = s.visible
     val context = LocalContext.current
     val locate = {
@@ -115,18 +116,30 @@ fun ListScreen(s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onMap: (
     }
     val districts = (DISTRICTS + s.complaints.map { it.district }.filter { it.isNotEmpty() }).distinct().sorted()
     LazyColumn(Modifier.fillMaxSize().background(LocalKgp.current.bg).testTag("list"), contentPadding = ru.sfu.kgp.ui.ScreenPadding) {
-        item { TopBar("Обращения", actions = { IconBtn("map", "Показать на карте", onMap) }) }
+        item {
+            TopBar(
+                "Обращения",
+                actions = {
+                    if (onNotif != null) BellIconBtn(s.unread, onNotif)
+                    IconBtn("map", "Показать на карте", onMap)
+                },
+            )
+        }
         item { ModeBanners(s) }
         item {
             OutlinedTextField(
                 value = s.search, onValueChange = vm::setSearch, singleLine = true,
                 placeholder = { Text("Поиск по адресу или описанию") },
+                trailingIcon = if (s.search.isNotEmpty()) ({ IconBtn("close", "Очистить поиск", { vm.setSearch("") }) }) else null,
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().testTag("search"),
                 shape = RoundedCornerShape(12.dp), colors = KTextFieldColors(),
             )
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (s.hasActiveFilters) {
+                    KChip("Сбросить", false, { vm.resetFilters() }, icon = "close", modifier = Modifier.testTag("reset-filters"))
+                }
                 listOf(StatusFilter.OPEN to "Актуальные", StatusFilter.RESOLVED to "Решённые", StatusFilter.ALL to "Все").forEach { (f, t) ->
                     KChip(t, s.filter.status == f, { vm.setStatusFilter(f) })
                 }
@@ -146,13 +159,13 @@ fun ListScreen(s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onMap: (
                 listOf(Sort.NEW to "schedule", Sort.NEAR to "near_me", Sort.POPULAR to "trending_up").forEach { (sort, icon) ->
                     val on = s.filter.sort == sort
                     Row(
-                        Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) (if (k.dark) k.lime else ru.sfu.kgp.ui.theme.StickerInk) else androidx.compose.ui.graphics.Color.Transparent)
+                        Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) k.primary else androidx.compose.ui.graphics.Color.Transparent)
                             .clickable(role = Role.Tab) { pickSort(sort) }.padding(horizontal = 12.dp, vertical = 8.dp).testTag("sort-${sort.name.lowercase()}"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val fg = if (!on) k.fg2 else if (k.dark) ru.sfu.kgp.ui.theme.StickerInk else k.lime
+                        val fg = if (!on) k.fg2 else k.onPrimary
                         Sym(icon, size = 17.sp, color = fg)
-                        Text(" ${sort.title}", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = fg)
+                        Text(" ${sort.title}", fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = fg)
                     }
                 }
             }
@@ -172,7 +185,7 @@ fun ListScreen(s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onMap: (
             }
             if (items.isEmpty()) item {
                 EmptyState("search_off", "Ничего не найдено. Сбросьте фильтры или сообщите о новой проблеме.") {
-                    KBtn("Сбросить фильтры", vm::resetFilters, kind = BtnKind.TONAL)
+                    KBtn("Сбросить фильтры", { vm.resetFilters(showAll = true) }, kind = BtnKind.TONAL)
                 }
             }
             items(items, key = { it.id }) { c ->

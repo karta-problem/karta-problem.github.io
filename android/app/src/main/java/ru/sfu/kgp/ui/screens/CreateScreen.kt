@@ -149,7 +149,7 @@ fun CreateScreen(
             Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp).semantics { progressBarRangeInfo = ProgressBarRangeInfo((d.step + 1).toFloat(), 1f..5f, 5) },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            repeat(5) { i -> Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(if (i <= d.step) k.orange else k.surface3).border(2.dp, k.ink, RoundedCornerShape(4.dp))) }
+            repeat(5) { i -> Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(if (i <= d.step) k.primary else k.surface3)) }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState(), enabled = d.step != 1)) {
             when (d.step) {
@@ -296,7 +296,9 @@ private fun StepCategory(vm: CreateViewModel, s: UiState, chosen: String?) {
         s.cats.forEach { c ->
             val on = chosen == c.id
             Column(
-                Modifier.weight(1f).heightIn(min = 104.dp).sticker(k, if (on) k.lime else k.surface, shadow = if (on) 4.dp else 2.dp)
+                Modifier.weight(1f).heightIn(min = 104.dp)
+                    .sticker(k, if (on) k.primarySoft else k.surface, shadow = if (on) 3.dp else 1.dp, outline = if (on) 0.dp else 1.dp)
+                    .then(if (on) Modifier.border(2.dp, k.primary, RoundedCornerShape(16.dp)) else Modifier)
                     .clickable(role = Role.RadioButton) { vm.setCategory(c.id) }.semantics { selected = on }.padding(14.dp).testTag("cat-${c.id}"),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

@@ -2,8 +2,6 @@ package ru.sfu.kgp.ui.screens
 
 import ru.sfu.kgp.ui.theme.StickerInk
 import ru.sfu.kgp.ui.sticker
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.rotate
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -40,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +60,7 @@ import ru.sfu.kgp.domain.cityWarnings
 import ru.sfu.kgp.domain.plural
 import ru.sfu.kgp.map.ComplaintsMap
 import ru.sfu.kgp.map.MapMode
+import ru.sfu.kgp.ui.BellIconBtn
 import ru.sfu.kgp.ui.BtnKind
 import ru.sfu.kgp.ui.IconBtn
 import ru.sfu.kgp.ui.KBtn
@@ -107,7 +107,15 @@ fun requestLocation(context: Context, onResult: (Location?) -> Unit) {
 }
 
 @Composable
-fun MapScreen(s: UiState, vm: MainViewModel, http: OkHttpClient, onOpen: (String) -> Unit, onList: () -> Unit, onWeather: () -> Unit) {
+fun MapScreen(
+    s: UiState,
+    vm: MainViewModel,
+    http: OkHttpClient,
+    onOpen: (String) -> Unit,
+    onList: () -> Unit,
+    onWeather: () -> Unit,
+    onNotif: () -> Unit = {},
+) {
     val k = LocalKgp.current
     val context = LocalContext.current
     var mapView by remember { mutableStateOf<KMap?>(null) }
@@ -134,36 +142,37 @@ fun MapScreen(s: UiState, vm: MainViewModel, http: OkHttpClient, onOpen: (String
         Column(Modifier.statusBarsPadding().padding(top = 10.dp)) {
             Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
-                    Modifier.weight(1f).sticker(k, k.surface)
+                    Modifier.weight(1f).sticker(k, k.surface, radius = 16.dp, shadow = 3.dp)
                         .clickable(onClickLabel = "Открыть список обращений", role = Role.Button, onClick = onList).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.rotate(-5f).size(38.dp).clip(RoundedCornerShape(11.dp)).background(k.lime).border(2.dp, StickerInk, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
-                        Sym("location_on", color = StickerInk, fill = true)
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(k.primary), contentAlignment = Alignment.Center) {
+                        Sym("location_on", color = k.onPrimary, fill = true)
                     }
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Text("Карта городских проблем", fontFamily = ru.sfu.kgp.ui.theme.Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = k.fg)
-                        Text("${Krsk.NAME} · ${visible.size} ${plural(visible.size, "обращение", "обращения", "обращений")}", fontSize = 12.sp, color = k.fg2, maxLines = 1)
+                        Text(Krsk.NAME, fontFamily = ru.sfu.kgp.ui.theme.Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = k.fg)
+                        Text("${visible.size} ${plural(visible.size, "обращение", "обращения", "обращений")}", fontSize = 12.sp, color = k.fg2, maxLines = 1)
                     }
                 }
                 s.weather?.data?.let { w ->
                     val t = w.current.temperature.roundToInt()
                     Row(
-                        Modifier.heightIn(min = 54.dp).sticker(k, k.surface)
+                        Modifier.heightIn(min = 52.dp).sticker(k, k.surface, radius = 16.dp, shadow = 3.dp)
                             .clickable(onClickLabel = "Погода в Красноярске: $t градусов, ${Wmo.text(w.current.code)}", onClick = onWeather).padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Sym(Wmo.icon(w.current.code, w.current.isDay == 1), size = 30.sp, color = k.blue)
-                        Spacer(Modifier.width(6.dp))
-                        Text("${if (t > 0) "+" else ""}$t°", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = k.fg)
+                        Sym(Wmo.icon(w.current.code, w.current.isDay == 1), size = 26.sp, color = k.blue)
+                        Spacer(Modifier.width(5.dp))
+                        Text("${if (t > 0) "+" else ""}$t°", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = k.fg)
                         s.air?.let { a ->
                             val l = aqiLevel(a.data.current.aqi)
-                            Spacer(Modifier.width(6.dp))
-                            Box(Modifier.size(9.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(l.color)).semantics { contentDescription = "Качество воздуха: ${l.title}" })
+                            Spacer(Modifier.width(5.dp))
+                            Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(androidx.compose.ui.graphics.Color(l.color)).semantics { contentDescription = "Качество воздуха: ${l.title}" })
                         }
                     }
                 }
+                BellIconBtn(s.unread, onNotif, tonal = true)
             }
             cityWarnings(s.weather?.data, s.air?.data).firstOrNull()?.let { risk ->
                 Row(
@@ -180,6 +189,9 @@ fun MapScreen(s: UiState, vm: MainViewModel, http: OkHttpClient, onOpen: (String
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (s.hasActiveFilters) {
+                    KChip("Сбросить", false, { vm.resetFilters() }, icon = "close", raised = true, modifier = Modifier.testTag("reset-filters"))
+                }
                 listOf(StatusFilter.OPEN to "Актуальные", StatusFilter.RESOLVED to "Решённые", StatusFilter.ALL to "Все").forEach { (f, t) ->
                     KChip(t, s.filter.status == f, { vm.setStatusFilter(f) }, raised = true)
                 }
@@ -195,6 +207,12 @@ fun MapScreen(s: UiState, vm: MainViewModel, http: OkHttpClient, onOpen: (String
             }
             Box { IconBtn("add", "Приблизить", { mapView?.controller?.zoomIn() }, tonal = true) }
             Box { IconBtn("remove", "Отдалить", { mapView?.controller?.zoomOut() }, tonal = true) }
+            Box {
+                IconBtn("location_city", "Центр Красноярска", {
+                    mapView?.controller?.animateTo(GeoPoint(Krsk.LAT, Krsk.LNG), 12.5, 400L)
+                    vm.toast("Центр Красноярска")
+                }, tonal = true)
+            }
             Box {
                 IconBtn("my_location", "Моё местоположение", {
                     if (lastKnownLocation(context) != null || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) locate()

@@ -35,13 +35,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.remember
 import okhttp3.OkHttpClient
 import ru.sfu.kgp.map.GeoPoint
 import ru.sfu.kgp.domain.HomeArea
-import ru.sfu.kgp.domain.achievements
 import ru.sfu.kgp.domain.aqiLevel
 import ru.sfu.kgp.domain.cityWarnings
 import ru.sfu.kgp.domain.windDir
@@ -106,11 +103,11 @@ private val RU = Locale.forLanguageTag("ru-RU")
 // ---------- уведомления ----------
 
 @Composable
-fun NotificationsScreen(s: UiState, vm: MainViewModel) {
+fun NotificationsScreen(s: UiState, vm: MainViewModel, onBack: (() -> Unit)? = null) {
     val k = LocalKgp.current
     LaunchedEffect(Unit) { vm.openNotifications() }
     Column(Modifier.fillMaxSize().background(k.bg).verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
-        TopBar("Уведомления", actions = { if (s.notifications.any { !it.read }) KBtn("Прочитать все", vm::readAll, kind = BtnKind.TEXT) })
+        TopBar("Уведомления", onBack = onBack, actions = { if (s.notifications.any { !it.read }) KBtn("Прочитать все", vm::readAll, kind = BtnKind.TEXT) })
         if (s.user == null) {
             EmptyState("notifications_off", "Войдите, чтобы получать уведомления об изменении статуса ваших и поддержанных обращений.") { KBtn("Войти", { vm.openLogin() }) }
             return@Column
@@ -140,10 +137,13 @@ fun NotificationsScreen(s: UiState, vm: MainViewModel) {
 fun ProfileScreen(
     s: UiState, vm: MainViewModel, onOpen: (String) -> Unit, onStats: () -> Unit, onWeather: () -> Unit, onAbout: () -> Unit, onPrivacy: () -> Unit,
     http: OkHttpClient? = null,
+    onGuide: () -> Unit = {},
+    onNotif: (() -> Unit)? = null,
 ) {
     val k = LocalKgp.current
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var homeDialog by rememberSaveable { mutableStateOf(false) }
+    var showServices by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(k.bg).verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
         TopBar("Профиль")
         ModeBanners(s)
@@ -154,12 +154,12 @@ fun ProfileScreen(
             val mine = s.complaints.filter { it.mine }.sortedByDescending { it.createdAt }
             val supported = s.complaints.filter { it.supportedByMe }.sortedByDescending { it.createdAt }
             Row(
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(k.violet).border(2.dp, k.ink, RoundedCornerShape(26.dp)).padding(18.dp),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp))
+                    .background(k.violet).padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.rotate(-4f).size(64.dp).clip(RoundedCornerShape(20.dp)).background(k.lime).border(2.dp, StickerInk, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                    Text(u.nick.take(1).uppercase(), fontFamily = Unbounded, fontSize = 26.sp, color = StickerInk)
+                Box(Modifier.size(58.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x2EFFFFFF)), contentAlignment = Alignment.Center) {
+                    Text(u.nick.take(1).uppercase(), fontFamily = Unbounded, fontSize = 24.sp, color = Color.White)
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
@@ -176,34 +176,6 @@ fun ProfileScreen(
             if (s.pendingDrafts > 0) Banner("cloud_upload", "Черновиков ждут отправки: ${s.pendingDrafts}. Отправим при появлении сети.", warn = true) {
                 KBtn("Отправить", vm::flushDrafts, kind = BtnKind.TEXT)
             }
-            val ach = achievements(u, s.complaints)
-            SectionTitle("Достижения · ${ach.count { it.done }} из ${ach.size}")
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ach.chunked(2).forEach { row ->
-                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { a ->
-                            Row(
-                                Modifier.weight(1f).fillMaxHeight().sticker(k, k.surface, shadow = if (a.done) 4.dp else 0.dp).padding(10.dp).testTag("badge"),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(if (a.done) Brush.linearGradient(listOf(Color(0xFFFF7A2E), Color(0xFFE9471A))) else Brush.linearGradient(listOf(k.surface2, k.surface2))),
-                                    contentAlignment = Alignment.Center,
-                                ) { Sym(a.icon, color = if (a.done) Color.White else k.fg3, fill = a.done) }
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(a.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = k.fg, lineHeight = 16.sp)
-                                    Text(a.desc, fontSize = 11.sp, color = k.fg2, lineHeight = 14.sp)
-                                    if (!a.done) Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(k.surface3)) {
-                                        Box(Modifier.fillMaxWidth(a.progress.toFloat() / a.goal).height(5.dp).clip(RoundedCornerShape(3.dp)).background(k.violet))
-                                    }
-                                }
-                            }
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
             SectionTitle("Мои обращения")
             if (mine.isEmpty()) Text("Вы ещё не сообщали о проблемах.", color = k.fg2, modifier = Modifier.padding(horizontal = 16.dp))
             mine.forEach { c -> Box(Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) { ComplaintItem(c, s.cat(c.category), null) { onOpen(c.id) } } }
@@ -213,6 +185,9 @@ fun ProfileScreen(
         }
         SectionTitle("Разделы")
         ListGroup {
+            ListRow("help", "Инструкция (59-ФЗ и работа с картой)", chevron = true, onClick = onGuide)
+            ListRow("call", "Службы Красноярска (005 / 112)", chevron = true, onClick = { showServices = true })
+            if (onNotif != null) ListRow("notifications", "Уведомления", trailing = if (s.unread > 0) "${s.unread}" else null, chevron = true, onClick = onNotif)
             ListRow("bar_chart", "Статистика по району", chevron = true, onClick = onStats)
             ListRow("partly_cloudy_day", "Погода, воздух и городские предупреждения", chevron = true, onClick = onWeather)
             ListRow("info", "О приложении и правила публикации", chevron = true, onClick = onAbout)
@@ -242,6 +217,7 @@ fun ProfileScreen(
         )
         if (s.moderator && !s.isDemo) Text("Очередь модерации, жалобы и справочники — в веб-панели модератора на сайте (раздел #/admin).", fontSize = 12.sp, color = k.fg2, modifier = Modifier.padding(horizontal = 16.dp))
     }
+    if (showServices) EmergencyServicesDialog { showServices = false }
     if (homeDialog && http != null && s.user != null) HomeAreaDialog(s.user!!.home, http, onDismiss = { homeDialog = false }) { area ->
         homeDialog = false
         vm.saveHome(area)

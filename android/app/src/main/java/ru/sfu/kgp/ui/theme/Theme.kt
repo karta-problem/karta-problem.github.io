@@ -20,8 +20,9 @@ import ru.sfu.kgp.data.ThemeMode
 import ru.sfu.kgp.domain.Status
 
 /**
- * Design tokens v3 «Сибирский стикербук» — the same as web/src/styles/style.css: paper, ink outlines ([ink]),
- * hard offset shadows ([hard]), acid lime, road-cone orange, violet XP.
+ * Design tokens «Тёплый Енисей» v2 — harmonized with https://karta-problem.github.io/:
+ * warm light paper (#F5F4EF), crisp white cards, deep Yenisei teal (#0F6A64) for navigation,
+ * terracotta (#D65736) strictly for the primary "Report" action, and clean dark mode (#101516).
  */
 @Immutable
 data class KgpColors(
@@ -32,35 +33,37 @@ data class KgpColors(
     val ok: Color, val okSoft: Color, val warn: Color, val warnSoft: Color,
     val bad: Color, val badSoft: Color, val info: Color, val infoSoft: Color, val mutedSoft: Color,
     val scrim: Color, val dark: Boolean,
-    val ink: Color = Color(0xFF141414), val hard: Color = Color(0xFF141414),
-    val lime: Color = Color(0xFFC6F24E), val orange: Color = Color(0xFFFF5A1F), val violet: Color = Color(0xFF8B6CFF),
-    val sun: Color = Color(0xFFFFD23F), val pink: Color = Color(0xFFFF7EB6), val blue: Color = Color(0xFF3B5BFF),
+    val ink: Color = Color(0x24162220), val hard: Color = Color(0x14162220),
+    val lime: Color = Color(0xFFDCEEEB), val orange: Color = Color(0xFFD65736), val violet: Color = Color(0xFF0F6A64),
+    val sun: Color = Color(0xFFFFF3CD), val pink: Color = Color(0xFFFCE0DD), val blue: Color = Color(0xFF1D5C8C),
 )
 
-/** Fixed sticker ink: text on lime / sun / orange stays black in both themes. */
-val StickerInk = Color(0xFF141414)
+/** Deep readable slate-ink for text on light tinted surfaces (sun / pink / soft teal). */
+val StickerInk = Color(0xFF162220)
 
 private fun c(hex: Long) = Color(0xFF000000 or hex)
 
 val LightKgp = KgpColors(
-    bg = c(0xf3eee3), surface = c(0xfffdf8), surface2 = c(0xf1ebdf), surface3 = c(0xe4dccb),
-    fg = c(0x141414), fg2 = c(0x4a4740), fg3 = c(0x777164), line = Color(0x24141414),
-    primary = c(0x141414), primary2 = c(0x3b5bff), onPrimary = c(0xf3eee3), primarySoft = c(0xe5f8b9),
-    accent = c(0xff5a1f), onAccent = c(0x141414), accentSoft = c(0xffe0d2),
-    ok = c(0x138a52), okSoft = c(0xcdf3df), warn = c(0x9a5b00), warnSoft = c(0xffeeb0),
-    bad = c(0xd92d20), badSoft = c(0xffd9d4), info = c(0x3b5bff), infoSoft = c(0xdfe5ff), mutedSoft = c(0xebe5d8),
-    scrim = Color(0x73141414), dark = false,
+    bg = c(0xF5F4EF), surface = c(0xFFFFFF), surface2 = c(0xECEAE3), surface3 = c(0xE1DDD3),
+    fg = c(0x162220), fg2 = c(0x52615E), fg3 = c(0x7B8885), line = Color(0x1F162220),
+    primary = c(0x0F6A64), primary2 = c(0x168079), onPrimary = c(0xFFFFFF), primarySoft = c(0xDCEEEB),
+    accent = c(0xD65736), onAccent = c(0xFFFFFF), accentSoft = c(0xFBE5DF),
+    ok = c(0x157F4C), okSoft = c(0xD7F2E3), warn = c(0x9A5B00), warnSoft = c(0xFFF3CD),
+    bad = c(0xC62828), badSoft = c(0xFCE0DD), info = c(0x1D5C8C), infoSoft = c(0xDCEAF6), mutedSoft = c(0xEAE7DE),
+    scrim = Color(0x73162220), dark = false,
 )
 
 val DarkKgp = KgpColors(
-    bg = c(0x121117), surface = c(0x1c1b23), surface2 = c(0x24232c), surface3 = c(0x2f2e39),
-    fg = c(0xf3eee3), fg2 = c(0xbdb6a8), fg3 = c(0x8f897d), line = Color(0x24F3EEE3),
-    primary = c(0xc6f24e), primary2 = c(0x8b9cff), onPrimary = c(0x121117), primarySoft = c(0x2c3a10),
-    accent = c(0xff6a33), onAccent = c(0x121117), accentSoft = c(0x46200f),
-    ok = c(0x5fe0a2), okSoft = c(0x123526), warn = c(0xffd23f), warnSoft = c(0x3b2f07),
-    bad = c(0xff8a80), badSoft = c(0x4a1714), info = c(0x8b9cff), infoSoft = c(0x1f2650), mutedSoft = c(0x2a2932),
+    bg = c(0x101516), surface = c(0x182022), surface2 = c(0x212B2E), surface3 = c(0x2B373B),
+    fg = c(0xF2F1EC), fg2 = c(0xAEB9B7), fg3 = c(0x82908D), line = Color(0x24F2F1EC),
+    primary = c(0x2CB5AC), primary2 = c(0x47C9C0), onPrimary = c(0x0C1A19), primarySoft = c(0x193836),
+    accent = c(0xEA6E4C), onAccent = c(0xFFFFFF), accentSoft = c(0x3D2118),
+    ok = c(0x5BD196), okSoft = c(0x133324), warn = c(0xF5C249), warnSoft = c(0x382B0E),
+    bad = c(0xF28482), badSoft = c(0x451B1B), info = c(0x6CB4EE), infoSoft = c(0x182D42), mutedSoft = c(0x242E30),
     scrim = Color(0x99000000), dark = true,
-    ink = c(0xe9e3d6), hard = Color(0xFF000000),
+    ink = Color(0x2BF2F1EC), hard = Color(0x38000000),
+    lime = c(0x2CB5AC), orange = c(0xEA6E4C), violet = c(0x154F4B),
+    sun = c(0xFFE7A3), pink = c(0xF9C6C2), blue = c(0x6CB4EE),
 )
 
 val LocalKgp = staticCompositionLocalOf { LightKgp }
@@ -75,16 +78,25 @@ val Unbounded = FontFamily(Font(R.font.unbounded_600, FontWeight.SemiBold))
 val SymbolsOutline = FontFamily(Font(R.font.symbols_outline))
 val SymbolsFill = FontFamily(Font(R.font.symbols_fill))
 
-/** Status sticker colours (background to text), same as the .st-* classes of the site: ink text on pastel. */
-fun KgpColors.status(s: Status): Pair<Color, Color> = when (s) {
-    Status.MODERATION -> c(0xe7e2d6) to StickerInk
-    Status.PUBLISHED -> c(0xc9d4ff) to StickerInk
-    Status.SENT -> c(0xe2d8ff) to StickerInk
-    Status.WORK -> sun to StickerInk
-    Status.RESOLVED_WAIT -> c(0xb8f0cf) to StickerInk
-    Status.RESOLVED -> lime to StickerInk
-    Status.REJECTED -> c(0xffc4bd) to StickerInk
-    Status.DUPLICATE -> c(0xe7e2d6) to c(0x5a554b)
+/** Status pill colours (background to text) matching the live website badges. */
+fun KgpColors.status(s: Status): Pair<Color, Color> = if (dark) when (s) {
+    Status.MODERATION -> c(0x2B2F31) to c(0xD5DAD9)
+    Status.PUBLISHED -> c(0x1B3146) to c(0x93C5FD)
+    Status.SENT -> c(0x2E2547) to c(0xC4B5FD)
+    Status.WORK -> c(0x3A2D10) to c(0xFCD34D)
+    Status.RESOLVED_WAIT -> c(0x163829) to c(0x6EE7B7)
+    Status.RESOLVED -> c(0x154236) to c(0x5EEAD4)
+    Status.REJECTED -> c(0x421D1D) to c(0xFCA5A5)
+    Status.DUPLICATE -> c(0x2A2D2E) to c(0x9CA3AF)
+} else when (s) {
+    Status.MODERATION -> c(0xECEAE3) to c(0x4B5553)
+    Status.PUBLISHED -> c(0xDBEAFE) to c(0x1E40AF)
+    Status.SENT -> c(0xEDE9FE) to c(0x5B21B6)
+    Status.WORK -> c(0xFEF3C7) to c(0x92400E)
+    Status.RESOLVED_WAIT -> c(0xD1FAE5) to c(0x065F46)
+    Status.RESOLVED -> c(0xDCEEEB) to c(0x0F6A64)
+    Status.REJECTED -> c(0xFEE2E2) to c(0x991B1B)
+    Status.DUPLICATE -> c(0xECEAE3) to c(0x64706D)
 }
 
 fun parseHex(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)

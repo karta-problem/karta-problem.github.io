@@ -29,7 +29,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "1.2.0"
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // MapLibre ships native code: ARM phones only (every Android phone in practice), to keep the APK small.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
